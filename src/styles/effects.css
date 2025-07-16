@@ -1,0 +1,114 @@
+/* Glassmorphism Effects */
+.glass {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-dark {
+  background: rgba(17, 25, 40, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+/* Neumorphism Effects */
+.neumorph {
+  border-radius: 1rem;
+  background: #e0e5ec;
+  box-shadow:  8px 8px 16px #b8b9be, 
+              -8px -8px 16px #ffffff;
+}
+
+.neumorph-inset {
+  border-radius: 1rem;
+  background: #e0e5ec;
+  box-shadow: inset 5px 5px 10px #b8b9be, 
+              inset -5px -5px 10px #ffffff;
+}
+
+.neumorph-btn {
+  border-radius: 0.5rem;
+  background: #e0e5ec;
+  box-shadow:  4px 4px 8px #b8b9be, 
+              -4px -4px 8px #ffffff;
+  transition: all 0.2s ease;
+}
+
+.neumorph-btn:active {
+  box-shadow: inset 4px 4px 8px #b8b9be, 
+              inset -4px -4px 8px #ffffff;
+}
+
+/* Card with glass effect */
+.glass-card {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dark .glass-card {
+  background: rgba(17, 25, 40, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+/* Neumorphic card */
+.neumorph-card {
+  border-radius: 1rem;
+  background: #e0e5ec;
+  box-shadow: 8px 8px 16px #b8b9be, -8px -8px 16px #ffffff;
+  padding: 1.5rem;
+  transition: all 0.3s ease;
+}
+
+.dark .neumorph-card {
+  background: #2d3748;
+  box-shadow: none;
+}
+
+/* Glass input */
+.glass-input {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.glass-input:focus {
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+/* Neumorphic input */
+.neumorph-input {
+  border-radius: 0.5rem;
+  background: #e0e5ec;
+  box-shadow: inset 5px 5px 10px #b8b9be, inset -5px -5px 10px #ffffff;
+  padding: 0.5rem 1rem;
+  border: none;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.dark .neumorph-input {
+  background: #2d3748;
+  box-shadow: none;
+}
+
+.neumorph-input:focus {
+  box-shadow: inset 3px 3px 6px #b8b9be, inset -3px -3px 6px #ffffff, 0 0 0 2px rgba(59, 130, 246, 0.5);
+}
+
+.dark .neumorph-input:focus {
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+}

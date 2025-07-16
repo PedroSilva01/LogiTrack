@@ -1,0 +1,192 @@
+/* 
+ * Typography System
+ * Implements Material 3 typography with responsive scaling and theme support
+ * 
+ * Note: Using direct CSS variables instead of @layer base to work with Tailwind
+ */
+
+  :root {
+    /* Font families */
+    --font-sans: 'Roboto', system-ui, -apple-system, sans-serif;
+    --font-display: 'Roboto Flex', system-ui, -apple-system, sans-serif;
+    
+    /* Font weights */
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-bold: 700;
+    
+    /* Line heights */
+    --line-height-tight: 1.25;
+    --line-height-normal: 1.5;
+    --line-height-relaxed: 1.75;
+    
+    /* Letter spacing */
+    --tracking-tight: -0.01em;
+    --tracking-normal: 0;
+    --tracking-wide: 0.01em;
+    
+    /* Type scale - Desktop (base 16px) */
+    --text-display-large: 3.5625rem;      /* 57px */
+    --text-headline-medium: 1.75rem;      /* 28px */
+    --text-title-large: 1.375rem;         /* 22px */
+    --text-body-large: 1rem;              /* 16px */
+    --text-body-medium: 0.875rem;         /* 14px */
+    --text-label-large: 0.875rem;         /* 14px */
+    --text-label-small: 0.6875rem;        /* 11px */
+  }
+  
+  /* Base typography */
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1, 'pnum' 1, 'tnum' 0, 'onum' 1, 'lnum' 1;
+  }
+  
+  /* Responsive type scale */
+  @media (max-width: 600px) {
+    :root {
+      --text-display-large: 2.5rem;
+      --text-headline-medium: 1.5rem;
+      --text-title-large: 1.25rem;
+      --text-body-large: 1rem;
+      --text-body-medium: 0.875rem;
+      --text-label-large: 0.875rem;
+      --text-label-small: 0.6875rem;
+    }
+  }
+  
+  @media (min-width: 1440px) {
+    :root {
+      --text-display-large: 3.75rem;
+      --text-headline-medium: 2rem;
+      --text-title-large: 1.5rem;
+      --text-body-large: 1.125rem;
+      --text-body-medium: 1rem;
+      --text-label-large: 0.9375rem;
+      --text-label-small: 0.75rem;
+    }
+  }
+  
+  /* Typography classes */
+  .display-large {
+    font-family: var(--font-display);
+    font-size: var(--text-display-large);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.12;
+    letter-spacing: var(--tracking-tight);
+    max-width: 65ch;
+  }
+  
+  .headline-medium {
+    font-family: var(--font-sans);
+    font-size: var(--text-headline-medium);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    letter-spacing: var(--tracking-normal);
+    max-width: 70ch;
+  }
+  
+  .title-large {
+    font-family: var(--font-sans);
+    font-size: var(--text-title-large);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    letter-spacing: var(--tracking-normal);
+    max-width: 75ch;
+  }
+  
+  .body-large {
+    font-family: var(--font-sans);
+    font-size: var(--text-body-large);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-normal);
+    letter-spacing: var(--tracking-normal);
+    max-width: 75ch;
+  }
+  
+  .body-medium {
+    font-family: var(--font-sans);
+    font-size: var(--text-body-medium);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-normal);
+    letter-spacing: var(--tracking-normal);
+    max-width: 75ch;
+  }
+  
+  .label-large {
+    font-family: var(--font-sans);
+    font-size: var(--text-label-large);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+  
+  .label-small {
+    font-family: var(--font-sans);
+    font-size: var(--text-label-small);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.4;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  
+  /* Dark theme adjustments */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --tracking-wide: 0.02em;
+    }
+    
+    .display-large,
+    .headline-medium,
+    .title-large {
+      letter-spacing: var(--tracking-wide);
+    }
+    
+    .body-large,
+    .body-medium {
+      line-height: calc(var(--line-height-normal) * 1.08);
+    }
+  }
+  
+  /* Focus styles for better accessibility */
+  :focus-visible {
+    outline: 2px solid var(--color-primary, #2563eb);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+  
+  /* Selection styles */
+  ::selection {
+    background-color: var(--color-primary, #2563eb);
+    color: white;
+  }
+  
+  /* Print styles */
+  @media print {
+    body {
+      font-size: 12pt;
+      line-height: 1.5;
+    }
+    
+    .display-large {
+      font-size: 24pt;
+    }
+    
+    .headline-medium {
+      font-size: 18pt;
+    }
+    
+    .title-large {
+      font-size: 16pt;
+    }
+    
+    /* Ensure good contrast in print */
+    * {
+      color: black !important;
+      background: transparent !important;
+      text-shadow: none !important;
+    }
+  }

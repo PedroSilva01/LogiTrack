@@ -1,0 +1,255 @@
+import React, { useEffect, useState, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from './contexts/SupabaseAuthContext';
+import DataProvider from './contexts/DataContext';
+import NotificationProvider from './contexts/NotificationContext';
+import { HelmetProvider } from 'react-helmet-async';
+import { Toaster } from 'sonner';
+import 'focus-visible';
+import { BrowserRouter as Router } from 'react-router-dom';
+import './styles/accessibility.css';
+
+import ProtectedLayout from './components/layout/ProtectedLayout';
+import Dashboard from './pages/Dashboard';
+
+import Documents from './pages/Documents';
+import Drivers from './pages/Drivers';
+import DriverDetail from './pages/DriverDetail';
+import Settings from './pages/Settings';
+import Operations from './pages/Operations';
+import Maintenance from './pages/Maintenance';
+import CreateTrip from './pages/CreateTrip';
+import VehicleDetails from './pages/VehicleDetails';
+import Users from './pages/Users';
+import Billing from './pages/Billing';
+import AuditLog from './pages/AuditLog';
+import Compliance from './pages/Compliance';
+import Reports from './pages/Reports';
+import SlaSettings from './pages/SlaSettings';
+import BusinessIntelligence from './pages/BusinessIntelligence';
+import Cars from './pages/Cars';
+import Tracking from './pages/Tracking';
+import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import SignUpPage from './pages/SignUpPage';
+import { Loader2 } from 'lucide-react';
+import LinkVehicle from './pages/LinkVehicle';
+import AddVehicle from './pages/AddVehicle';
+import EditVehicle from './pages/EditVehicle';
+import { contractRoutes } from './pages/contracts/index.jsx';
+
+// Componente de erro genérico
+const ErrorPage = () => {
+  return (
+    <>
+      <DocumentTitle title="Erro" pathname={window.location.pathname} />
+      <div className="flex flex-col items-center justify-center h-screen bg-background">
+        <h1 className="text-4xl font-bold text-destructive mb-4">Ops! Algo deu errado</h1>
+        <p className="text-lg text-muted-foreground mb-6">
+          Não foi possível carregar a página solicitada.
+        </p>
+        <button 
+          onClick={() => window.location.reload()}
+          className="bg-primary text-primary-foreground px-4 py-2 rounded hover:bg-primary/90"
+        >
+          Recarregar Página
+        </button>
+      </div>
+    </>
+  );
+};
+
+// Import accessibility components
+import { AccessibilityProvider, MainContent, DocumentTitle } from './components/accessibility/AccessibilityEnhancer';
+
+function App() {
+  const { session, loading, user } = useAuth();
+  const [appError, setAppError] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // Handle uncaught errors
+    const handleError = (event) => {
+      console.error('Unhandled error:', event.error);
+      setAppError(event.error);
+    };
+
+    // Handle promise rejections
+    const handleRejection = (event) => {
+      console.error('Unhandled promise rejection:', event.reason);
+      setAppError(event.reason);
+    };
+
+    // Add event listeners
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleRejection);
+
+    // Simulate loading time
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
+
+    // Cleanup
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleRejection);
+    };
+  }, []);
+
+  // Show error page if there's an error
+  if (appError) {
+    return (
+      <>
+        <DocumentTitle title="Erro na Aplicação" pathname={window.location.pathname} />
+        <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4">
+          <h1 className="text-2xl font-bold text-destructive mb-4">Ocorreu um erro</h1>
+          <p className="text-muted-foreground mb-6">
+            {appError.message || 'Erro inesperado ao carregar a aplicação.'}
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="bg-primary text-primary-foreground px-4 py-2 rounded hover:bg-primary/90"
+          >
+            Recarregar Aplicação
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  // Show loading state
+  if (loading || isLoading) {
+    return (
+      <>
+        <DocumentTitle title="Carregando..." pathname={window.location.pathname} />
+        <div className="flex items-center justify-center min-h-screen bg-background">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+      </>
+    );
+  }
+
+  const AppRoutes = () => {
+    return (
+      <Routes>
+        <Route
+          path="/"
+          element={
+            !session ? (
+              <>
+                <DocumentTitle title="Início" pathname="/" />
+                <LandingPage />
+              </>
+            ) : (
+              <Navigate to="/app/dashboard" replace />
+            )
+          }
+        />
+        
+        <Route
+          path="/login"
+          element={
+            !session ? (
+              <>
+                <DocumentTitle title="Login" pathname="/login" />
+                <LoginPage />
+              </>
+            ) : (
+              <Navigate to="/app/dashboard" replace />
+            )
+          }
+        />
+        
+        <Route
+          path="/signup"
+          element={
+            !session ? (
+              <>
+                <DocumentTitle title="Criar Conta" pathname="/signup" />
+                <SignUpPage />
+              </>
+            ) : (
+              <Navigate to="/app/dashboard" replace />
+            )
+          }
+        />
+        
+        <Route
+          path="/app"
+          element={
+            session ? (
+              <ProtectedLayout />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+          errorElement={<ErrorPage />}
+        >
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="operacoes" element={<Operations />} />
+          <Route path="manutencao" element={<Maintenance />} />
+          <Route path="compliance" element={<Compliance />} />
+          <Route path="bi" element={<BusinessIntelligence />} />
+          <Route path="carros" element={<Cars />} />
+          <Route path="adicionar-veiculo" element={<AddVehicle />} />
+          <Route path="edit-vehicle/:id" element={<EditVehicle />} />
+          <Route path="documents" element={<Documents />} />
+          <Route path="reports" element={<Reports />} />
+          <Route path="motoristas" element={<Drivers />} />
+          <Route path="motoristas/:driverId" element={<DriverDetail />} />
+          <Route path="vincular-veiculo" element={<LinkVehicle />} />
+          <Route path="criar-viagem" element={<CreateTrip />} />
+          <Route path="veiculo/:id" element={<VehicleDetails />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="settings/users" element={<Users />} />
+          <Route path="settings/billing" element={<Billing />} />
+          <Route path="settings/audit" element={<AuditLog />} />
+          <Route path="settings/sla" element={<SlaSettings />} />
+          <Route path="settings/tracking" element={<Tracking />} />
+          
+          {/* Contracts Module */}
+          {contractRoutes}
+        </Route>
+        
+        <Route
+          path="*"
+          element={
+            <Navigate to={session ? "/app/dashboard" : "/"} replace />
+          }
+        />
+      </Routes>
+    );
+  };
+    future: {
+      v7_startTransition: true,
+      v7_relativeSplatPath: true,
+    },
+  });
+
+  // Wrap the entire application with providers
+  return (
+    <div className="min-h-screen bg-background">
+      <Toaster 
+        position="top-right" 
+        richColors 
+        closeButton
+        toastOptions={{
+          style: {
+            borderRadius: '0.5rem',
+            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+          },
+        }}
+      />
+      <AccessibilityProvider>
+        <HelmetProvider>
+          <DataProvider>
+            <NotificationProvider>
+              <Suspense 
+                fallback={
+                  <MainContent className="flex items-center justify-center bg-background">
+  );
+}
+
+export default App;
