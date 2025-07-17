@@ -1,5 +1,49 @@
 /* Custom components with accessibility in mind */
 
+/* Form elements */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"],
+input[type="search"],
+input[type="color"],
+select,
+textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: hsl(var(--muted-foreground) / 0.7);
+  opacity: 1;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: hsl(var(--ring));
+  box-shadow: 0 0 0 2px hsl(var(--ring) / 0.2);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -26,10 +70,22 @@
 .btn-primary {
   background-color: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
+  border: 2px solid transparent;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
 }
 
 .btn-primary:hover {
-  background-color: hsl(var(--primary) / 0.9);
+  background-color: hsl(var(--primary-hover));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.btn-primary:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.5);
 }
 
 .btn-secondary {
@@ -70,15 +126,46 @@
   color: hsl(var(--accent-foreground));
 }
 
-/* Ensure icons have sufficient contrast */
+/* Icons and interactive elements */
 button[data-state="closed"] .h-4.w-4,
 button[data-state="open"] .h-4.w-4,
-button .h-4.w-4 {
-  color: hsl(var(--foreground) / 0.8);
+button .h-4.w-4,
+button svg {
+  color: hsl(var(--foreground) / 0.9);
+  transition: color 0.2s ease;
 }
 
-button:hover .h-4.w-4 {
+button:hover .h-4.w-4,
+button:hover svg {
   color: hsl(var(--accent-foreground));
+}
+
+/* Focus states for interactive elements */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 3px hsl(var(--ring) / 0.3);
+}
+
+/* Skip to main content link */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  z-index: 999;
+  padding: 0.5rem 1rem;
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  border-radius: var(--radius);
+  font-weight: 500;
+}
+
+.skip-to-content:focus {
+  left: 1rem;
+  top: 1rem;
 }
 
 /* Enhanced dividers */

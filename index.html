@@ -3,28 +3,332 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" alt="Logotipo da LogiTrack" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LogiTrack - Gestão de Frotas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Painel de Gerenciamento de Frotas - Controle e monitore sua frota em tempo real" />
+    
+    <!-- Preload Tailwind CSS -->
+    <link 
+      rel="preload" 
+      href="/src/index.css" 
+      as="style" 
+      onload="this.onload=null;this.rel='stylesheet'" 
+      crossorigin="anonymous" />
+
+    <!-- Estilos das fontes Roboto localmente -->
+    <style>
+      @font-face {
+        font-family: 'Roboto';
+        font-style: normal;
+        font-weight: 400;
+        src: url('/fonts/Roboto-Regular.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Roboto';
+        font-style: normal;
+        font-weight: 500;
+        src: url('/fonts/Roboto-Medium.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Roboto';
+        font-style: normal;
+        font-weight: 700;
+        src: url('/fonts/Roboto-Bold.woff2') format('woff2');
+      }
+    </style>
+    
+    <!-- Estilos críticos inline -->
+    <style>
+      /* Estilos críticos para melhoria de LCP */
+      body { 
+        margin: 0; 
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      
+      /* Layout principal */
+      #root {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      
+      /* Otimização de renderização */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      
+      /* Melhoria de acessibilidade de foco */
+      :focus:not(:focus-visible) {
+        outline: none;
+      }
+      
+      :focus-visible {
+        outline: 2px solid #4f46e5;
+        outline-offset: 2px;
+      }
+      
+      /* Otimização de fontes */
+      @font-face {
+        font-family: 'Roboto';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: local('Roboto'), local('Roboto-Regular'), 
+             url('/fonts/roboto-v30-latin-regular.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      
+      /* Estilo de fallback para fontes */
+      .font-loading {
+        visibility: hidden;
+      }
+      
+      .fonts-loaded {
+        visibility: visible;
+      }
+    </style>
+    
+    <!-- Título da página -->
+    <title>Logistics Dashboard | Gerenciamento de Frotas</title>
+    
+    <!-- Meta tags para SEO e compartilhamento -->
+    <meta name="robots" content="index, follow" />
+    <meta property="og:title" content="Logistics Dashboard | Gerenciamento de Frotas" />
+    <meta property="og:description" content="Controle e monitore sua frota em tempo real com nosso painel de gerenciamento" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sua-aplicacao.com" />
+    <meta name="twitter:card" content="summary_large_image" />
+    
+    <!-- Favicon -->
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials" />
+    
+    <!-- CSP em modo de desenvolvimento (mais permissivo) -->
+    <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:;
+      script-src 'self' 'unsafe-inline' 'unsafe-eval';
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com;
+      font-src 'self' https://fonts.gstatic.com data:;
+      connect-src 'self' wss://*.supabase.co https://*.supabase.co http://localhost:*;
+      img-src 'self' data: blob: https:;
+      frame-src 'self';
+      worker-src 'self' blob:;
+      object-src 'none';
+      base-uri 'self';
+      form-action 'self';
+      upgrade-insecure-requests;">
   </head>
   <body>
     <main id="main-content" tabindex="-1">
-      <div id="root"></div>
+      <div id="root">
+        <!-- Fallback de carregamento inicial -->
+        <div id="app-loading" style="
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          background: #ffffff;
+          z-index: 9999;
+          transition: opacity 0.3s ease-out;
+        ">
+          <div style="
+            width: 60px;
+            height: 60px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+          "></div>
+          <p style="
+            color: #4b5563;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 1rem;
+            margin-top: 1rem;
+          ">Carregando o painel...</p>
+        </div>
+      </div>
     </main>
+    
+    <!-- Script para remover o fallback quando o React carregar -->
+    <script>
+      // Remove o fallback de carregamento quando o React estiver pronto
+      function hideLoadingScreen() {
+        const loadingScreen = document.getElementById('app-loading');
+        if (loadingScreen) {
+          loadingScreen.style.opacity = '0';
+          setTimeout(() => {
+            loadingScreen.remove();
+          }, 300);
+        }
+      }
+      
+      // Adiciona a animação do spinner
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      // Tenta esconder o loading quando a página carregar
+      if (document.readyState === 'complete') {
+        hideLoadingScreen();
+      } else {
+        window.addEventListener('load', hideLoadingScreen);
+        // Fallback: esconder após 5 segundos para garantir
+        setTimeout(hideLoadingScreen, 5000);
+      }
+    </script>
     <div id="cookie-banner" role="dialog" aria-live="polite" aria-label="Aviso de cookies" style="position:fixed;bottom:0;left:0;width:100%;background:#222;color:#fff;padding:1em;z-index:1000;display:none;">
       Este site utiliza cookies para melhorar sua experiência. Ao continuar navegando, você concorda com nossa <a href="/privacy-policy.html" style="color:#4fc3f7;">Política de Privacidade</a>.
       <button id="accept-cookies" style="margin-left:1em;">Aceitar</button>
     </div>
-    <script type="module" src="/src/main.jsx"></script>
+    <!-- Scripts inline para detecção de erros -->
     <script>
+      // Configurar manipulador global de erros
+      window.onerror = function(message, source, lineno, colno, error) {
+        console.error('Erro global detectado:', {
+          message: message,
+          source: source,
+          line: lineno,
+          column: colno,
+          error: error
+        });
+        return false; // Impede o comportamento padrão do manipulador de erros
+      };
+
+      // Rastrear erros de carregamento de recursos
+      window.addEventListener('error', function(event) {
+        console.error('Erro ao carregar recurso:', event.filename || event.target.src || event.target.href, 'Erro:', event.message);
+        return false;
+      }, true);
+
+      // Rastrear quando recursos são bloqueados pela CSP
+      document.addEventListener('securitypolicyviolation', function(event) {
+        console.error('Violação de Política de Segurança de Conteúdo (CSP):', {
+          blockedURI: event.blockedURI,
+          violatedDirective: event.violatedDirective,
+          effectiveDirective: event.effectiveDirective,
+          originalPolicy: event.originalPolicy,
+          sourceFile: event.sourceFile,
+          lineNumber: event.lineNumber,
+          columnNumber: event.columnNumber
+        });
+      });
+    </script>
+    
+    <!-- Script principal da aplicação -->
+    <script type="module" src="/src/main.jsx"></script>
+    
+    <!-- Scripts pós-carregamento -->
+    <script>
+      // Verificar se o Tailwind está carregado
+      function checkTailwind() {
+        const styleSheet = document.querySelector('link[href*="src/index.css"]');
+        const isLoaded = styleSheet?.sheet?.cssRules?.length > 0;
+        
+        console.log('Verificando o carregamento do Tailwind CSS...');
+        console.log('Estilo do Tailwind carregado?', isLoaded);
+        
+        if (isLoaded) {
+          console.log('Tailwind CSS está funcionando!');
+          // Remover o fallback de carregamento
+          const loadingScreen = document.getElementById('app-loading');
+          if (loadingScreen) {
+            loadingScreen.remove();
+          }
+          // Iniciar a aplicação
+          const root = document.getElementById('root');
+          if (root) {
+            root.style.display = 'block';
+          }
+        } else {
+          console.log('Tailwind CSS não carregou corretamente. Tentando novamente...');
+          setTimeout(checkTailwind, 500);
+        }
+      }
+
+      // Verificar quando o DOM estiver pronto
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() {
+          // Aguardar um pouco mais para garantir que todos os estilos sejam carregados
+          setTimeout(checkTailwind, 500);
+        });
+      } else {
+        // Se o DOM já estiver pronto, verificar imediatamente
+        checkTailwind();
+      }
+
+      // Adicionar manipulador de erros para recursos
+      window.addEventListener('error', function(event) {
+        console.error('Erro ao carregar recurso:', event.filename || event.target.src || event.target.href, 'Erro:', event.message);
+        // Exibir mensagem de erro ao usuário
+        const errorDiv = document.createElement('div');
+        errorDiv.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: #fff;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          z-index: 9999;
+          flex-direction: column;
+          gap: 1rem;
+          padding: 1rem;
+        `;
+        errorDiv.innerHTML = `
+          <h1 style="color: #dc2626; font-size: 2rem; margin: 0;">Erro de Carregamento</h1>
+          <p style="color: #6b7280; max-width: 600px; text-align: center;">Ocorreu um erro ao carregar a aplicação. Por favor, tente recarregar a página.</p>
+          <button onclick="location.reload()" style="
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-weight: 500;
+          ">Recarregar</button>
+        `;
+        document.body.appendChild(errorDiv);
+        return false;
+      });
+
       // Exibe o banner de cookies se o consentimento não foi dado
       if (!localStorage.getItem('cookieConsent')) {
-        document.getElementById('cookie-banner').style.display = 'block';
+        const cookieBanner = document.getElementById('cookie-banner');
+        if (cookieBanner) {
+          cookieBanner.style.display = 'block';
+        }
       }
-      document.getElementById('accept-cookies').onclick = function() {
-        localStorage.setItem('cookieConsent', 'true');
-        document.getElementById('cookie-banner').style.display = 'none';
-      };
+      
+      const acceptCookiesBtn = document.getElementById('accept-cookies');
+      if (acceptCookiesBtn) {
+        acceptCookiesBtn.onclick = function() {
+          localStorage.setItem('cookieConsent', 'true');
+          const cookieBanner = document.getElementById('cookie-banner');
+          if (cookieBanner) {
+            cookieBanner.style.display = 'none';
+          }
+        };
+      }
     </script>
   </body>
 </html>

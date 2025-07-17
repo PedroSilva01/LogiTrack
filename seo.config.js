@@ -1,0 +1,30 @@
+export const siteConfig = {
+  title: 'Cargia - Gestão Inteligente de Frotas',
+  description: 'Solução completa em gestão de frotas com IA. Otimize sua operação logística, reduza custos e aumente a eficiência com nossa plataforma inteligente.',
+  url: 'https://AeternumX.com.br',
+  image: '/images/og-image.jpg',
+  keywords: [
+    'gestão de frotas',
+    'logística inteligente',
+    'IA na logística',
+    'otimização de rotas',
+    'controle de frotas',
+    'rastreamento veicular',
+    'gestão de entregas',
+    'logística 4.0',
+    'tecnologia para transporte',
+    'sistema de gestão de frotas',
+    'monitoramento de veículos',
+    'análise de desempenho de frotas',
+    'redução de custos logísticos',
+    'logística preditiva',
+    'otimização de frota'
+  ],
+  author: 'AeternumX',
+  locale: 'pt_BR',
+  type: 'website',
+  twitter: '@cargia',
+  fbAppId: '',
+  themeColor: '#2563eb',
+  backgroundColor: '#ffffff'
+};

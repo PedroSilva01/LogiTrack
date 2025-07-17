@@ -1,0 +1,35 @@
+{
+  "extends": [
+    "plugin:jest/recommended",
+    "plugin:jest-dom/recommended",
+    "plugin:testing-library/react"
+  ],
+  "env": {
+    "jest": true,
+    "jest/globals": true,
+    "browser": true,
+    "node": true,
+    "es2021": true
+  },
+  "globals": {
+    "jest": "readonly"
+  },
+  "rules": {
+    "jest/no-conditional-expect": "off",
+    "jest/no-export": "off",
+    "jest/expect-expect": [
+      "warn",
+      {
+        "assertFunctionNames": ["expect", "expectSaga"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["**/__tests__/**/*.js", "**/?(*.)+(spec|test).js"],
+      "rules": {
+        "react/react-in-jsx-scope": "off"
+      }
+    }
+  ]
+}

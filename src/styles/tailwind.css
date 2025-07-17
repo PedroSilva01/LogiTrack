@@ -1,0 +1,53 @@
+/* Import fonts - must be at the top */
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&display=swap');
+
+/* Tailwind directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom base styles */
+@layer base {
+  /* Reset box-sizing */
+  *, ::before, ::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Base body styles */
+  body {
+    @apply bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 font-sans antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Remove default button styles */
+  button, 
+  [type='button'], 
+  [type='reset'], 
+  [type='submit'] {
+    @apply appearance-none;
+    background-color: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* Remove default link styles */
+  a {
+    @apply text-inherit no-underline;
+  }
+
+  /* Reset form elements */
+  input,
+  button,
+  select,
+  textarea {
+    @apply bg-transparent border-none outline-none;
+  }
+}
