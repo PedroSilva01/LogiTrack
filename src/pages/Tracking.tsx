@@ -1,4 +1,4 @@
-import { React, useState, useEffect  } from 'react';
+import { useState, useEffect } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Loader2 } from 'lucide-react';
@@ -19,7 +19,7 @@ const Tracking = () => {
       .from('tracking_companies')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (error) {
       toast({ title: "Erro ao carregar empresas", description: error.message, variant: "destructive" });
     } else {

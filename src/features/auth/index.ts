@@ -1,2 +1,3 @@
 export { AuthProvider } from './AuthProvider';
-export * from './useAuth';
+export { useAuth, useAuthContext } from './useAuth';
+export type { AuthContextType } from './useAuth';

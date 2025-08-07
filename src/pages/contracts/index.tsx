@@ -1,4 +1,4 @@
-import React, { React, { lazy, Suspense } } from 'react';
+import { lazy, Suspense } from 'react';
 ;
 import { Loader2 } from 'lucide-react';
 import ErrorBoundary from '@/components/common/ErrorBoundary';

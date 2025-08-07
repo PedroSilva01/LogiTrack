@@ -1,22 +1,15 @@
-import * as React from 'react';
 import { useFormContext } from 'react-hook-form';
 import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import Select from '@/components/ui/select';
 
-interface FormSelectOption {
+export interface FormSelectOption {
   value: string | number;
   label: string;
   disabled?: boolean;
 }
 
-interface FormSelectProps {
+export interface FormSelectProps {
   name: string;
   label?: string;
   labelClassName?: string;
@@ -47,67 +40,39 @@ export function FormSelect({
 }: FormSelectProps) {
   const {
     register,
+    formState: { errors },
     setValue,
     watch,
-    formState: { errors },
   } = useFormContext();
-
-  const value = watch(name);
   const error = errors[name];
+  const value = watch(name);
 
-  const handleValueChange = (newValue: string) => {
+  const handleChange = (newValue: string) => {
     setValue(name, newValue, { shouldValidate: true });
     onValueChange?.(newValue);
   };
 
-  // Register the field with react-hook-form
-  React.useEffect(() => {
-    register(name);
-  }, [name, register]);
-
   return (
-    <div className={cn('space-y-2', containerClassName)}>
+    <div className={cn('space-y-1.5', containerClassName)}>
       {label && (
-        <Label htmlFor={name} className={labelClassName} required={required}>
+        <Label htmlFor={name} className={cn('block text-sm font-medium text-gray-700', labelClassName)}>
           {label}
+          {required && <span className="text-red-500">*</span>}
         </Label>
       )}
       <Select
-        value={value}
-        onValueChange={handleValueChange}
+        name={name}
+        value={value || ''}
+        onChange={handleChange}
+        options={options}
+        placeholder={placeholder}
         disabled={disabled}
-      >
-        <SelectTrigger
-          id={name}
-          className={cn(
-            'w-full',
-            {
-              'border-destructive focus:ring-destructive': error,
-            },
-            className
-          )}
-          aria-invalid={error ? 'true' : 'false'}
-        >
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value.toString()}
-              disabled={option.disabled}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {description && (
-        <p className="text-sm text-muted-foreground">{description}</p>
-      )}
-      {showError && error?.message && (
-        <p className="text-sm font-medium text-destructive">
-          {error.message.toString()}
+        className={className}
+      />
+      {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
+      {showError && error && (
+        <p className="mt-1 text-sm text-red-600">
+          {typeof error.message === 'string' ? error.message : 'This field is required'}
         </p>
       )}
     </div>

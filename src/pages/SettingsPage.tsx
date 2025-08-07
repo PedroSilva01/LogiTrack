@@ -1,19 +1,32 @@
-import React, { React, { useState, useEffect } } from 'react';
-;
+import { useState, useEffect, ChangeEvent } from 'react';
 import { useAuth } from '@/contexts/useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import Switch from '@/components/forms/Switch';
+import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Select from '@/components/ui/select';
 import { Loader2, Moon, Sun, Bell, Globe, Shield, AlertTriangle } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Helmet } from 'react-helmet-async';
+
+interface NotificationSettings {
+  email: boolean;
+  push: boolean;
+  sounds: boolean;
+}
+
+interface Settings {
+  theme: string;
+  notifications: NotificationSettings;
+  language: string;
+  timezone: string;
+}
+
 const SettingsPage = () => {
   const { user, updateUserPreferences, loading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<Settings>({
     theme: 'system',
     notifications: {
       email: true,
@@ -24,57 +37,64 @@ const SettingsPage = () => {
     timezone: 'America/Sao_Paulo',
   });
 
+  const themeOptions = [
+    { value: 'light', label: 'Claro' },
+    { value: 'dark', label: 'Escuro' },
+    { value: 'system', label: 'Sistema' }
+  ];
+
+  const languageOptions = [
+    { value: 'pt-BR', label: 'Português (Brasil)' },
+    { value: 'pt-PT', label: 'Português (Portugal)' },
+    { value: 'en-US', label: 'English (US)' },
+    { value: 'es-ES', label: 'Español' }
+  ];
+
+  const timezoneOptions = [
+    { value: 'America/Sao_Paulo', label: 'Brasília (GMT-03:00)' },
+    { value: 'America/Manaus', label: 'Manaus (GMT-04:00)' },
+    { value: 'America/Rio_Branco', label: 'Rio Branco (GMT-05:00)' },
+    { value: 'America/Noronha', label: 'Fernando de Noronha (GMT-02:00)' }
+  ];
+
   const { toast } = useToast();
 
-  // Load user preferences on mount
   useEffect(() => {
     if (user?.user_metadata?.preferences) {
       setSettings(prev => ({
         ...prev,
         ...user.user_metadata.preferences,
+        notifications: {
+          ...prev.notifications,
+          ...(user.user_metadata.preferences.notifications || {})
+        }
       }));
     }
   }, [user]);
 
-  // Handle setting changes
-  const handleSettingChange = (key, value) => {
+  const handleSettingChange = (key: keyof Settings, value: string) => {
     setSettings(prev => ({
       ...prev,
-      [key]: value,
+      [key]: value
     }));
   };
 
-  // Handle notification setting changes
-  const handleNotificationChange = (key, value) => {
+  const handleNotificationChange = (key: keyof NotificationSettings, checked: boolean) => {
     setSettings(prev => ({
       ...prev,
       notifications: {
         ...prev.notifications,
-        [key]: value,
-      },
+        [key]: checked
+      }
     }));
   };
 
-  // Save settings
   const saveSettings = async () => {
     setIsLoading(true);
-
     try {
-      await updateUserPreferences(settings);
-
-      // Apply theme immediately
-      if (settings.theme === 'dark') {
-        document.documentElement.classList.add('dark');
-      } else if (settings.theme === 'light') {
-        document.documentElement.classList.remove('dark');
-      } else {
-        // System preference
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-      }
+      await updateUserPreferences({
+        preferences: settings,
+      });
 
       toast({
         title: 'Configurações salvas',
@@ -84,7 +104,7 @@ const SettingsPage = () => {
       console.error('Error saving settings:', error);
       toast({
         title: 'Erro ao salvar configurações',
-        description: 'Ocorreu um erro ao tentar salvar suas configurações. Tente novamente.',
+        description: 'Não foi possível salvar suas preferências. Tente novamente mais tarde.',
         variant: 'destructive',
       });
     } finally {
@@ -92,7 +112,7 @@ const SettingsPage = () => {
     }
   };
 
-  if (authLoading || !user) {
+  if (authLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -145,18 +165,15 @@ const SettingsPage = () => {
                     </p>
                   </div>
                   <Select
+                    id="theme"
+                    name="theme"
                     value={settings.theme}
-                    onValueChange={(value) => handleSettingChange('theme', value)}
-                  >
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Selecione um tema" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="light">Claro</SelectItem>
-                      <SelectItem value="dark">Escuro</SelectItem>
-                      <SelectItem value="system">Sistema</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                      handleSettingChange('theme', e.target.value)
+                    }
+                    options={themeOptions}
+                    className="w-[180px]"
+                  />
                 </div>
               </div>
             </CardContent>
@@ -233,37 +250,25 @@ const SettingsPage = () => {
               <div className="space-y-2">
                 <Label htmlFor="language">Idioma</Label>
                 <Select
+                  id="language"
+                  name="language"
                   value={settings.language}
-                  onValueChange={(value) => handleSettingChange('language', value)}
-                >
-                  <SelectTrigger className="w-[200px]">
-                    <SelectValue placeholder="Selecione um idioma" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pt-BR">Português (Brasil)</SelectItem>
-                    <SelectItem value="pt-PT">Português (Portugal)</SelectItem>
-                    <SelectItem value="en-US">English (US)</SelectItem>
-                    <SelectItem value="es-ES">Español</SelectItem>
-                  </SelectContent>
-                </Select>
+                  onChange={(e) => handleSettingChange('language', e.target.value)}
+                  options={languageOptions}
+                  className="w-[200px]"
+                />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="timezone">Fuso Horário</Label>
                 <Select
+                  id="timezone"
+                  name="timezone"
                   value={settings.timezone}
-                  onValueChange={(value) => handleSettingChange('timezone', value)}
-                >
-                  <SelectTrigger className="w-[300px]">
-                    <SelectValue placeholder="Selecione um fuso horário" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="America/Sao_Paulo">Brasília (GMT-03:00)</SelectItem>
-                    <SelectItem value="America/Manaus">Manaus (GMT-04:00)</SelectItem>
-                    <SelectItem value="America/Rio_Branco">Rio Branco (GMT-05:00)</SelectItem>
-                    <SelectItem value="America/Noronha">Fernando de Noronha (GMT-02:00)</SelectItem>
-                  </SelectContent>
-                </Select>
+                  onChange={(e) => handleSettingChange('timezone', e.target.value)}
+                  options={timezoneOptions}
+                  className="w-[300px]"
+                />
               </div>
             </CardContent>
           </Card>
@@ -302,32 +307,14 @@ const SettingsPage = () => {
                     Adicione uma camada extra de segurança à sua conta.
                   </p>
                 </div>
-                <Button variant="outline">
-                  Configurar 2FA
-                </Button>
-              </div>
-
-              <div className="flex justify-between items-center p-4 rounded-lg border">
-                <div>
-                  <h4 className="font-medium">Exportar Dados</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Baixe uma cópia dos seus dados pessoais.
-                  </p>
-                </div>
-                <Button variant="outline">
-                  Solicitar Exportação
-                </Button>
+                <Button variant="outline">Configurar 2FA</Button>
               </div>
             </CardContent>
           </Card>
 
           {/* Save Button */}
           <div className="flex justify-end">
-            <Button
-              onClick={saveSettings}
-              disabled={isLoading}
-              className="w-full sm:w-auto"
-            >
+            <Button onClick={saveSettings} disabled={isLoading}>
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

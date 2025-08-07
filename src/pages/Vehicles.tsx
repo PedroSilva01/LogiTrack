@@ -1,4 +1,4 @@
-import React, { React, { useState, useCallback, useMemo } } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 ;
 import PageWrapper from '@/components/layout/PageWrapper';
 import VehicleTable from '@/components/vehicles/VehicleTable';
@@ -20,7 +20,7 @@ const Vehicles = () => {
   const navigate = useNavigate();
 
   // Memoize filtered vehicles to prevent unnecessary recalculations
-  const mainVehicles = useMemo(() => 
+  const mainVehicles = useMemo(() =>
     vehicles.filter(v => !v.parent_vehicle_id),
     [vehicles]
   );
@@ -52,7 +52,7 @@ const Vehicles = () => {
     <PageWrapper title="Veículos">
       <div className="mb-6 flex justify-between items-center">
         <h1 className="text-2xl font-bold">Veículos</h1>
-        <Button 
+        <Button
           onClick={() => setIsFormOpen(true)}
           className="flex items-center gap-2"
         >
@@ -62,19 +62,19 @@ const Vehicles = () => {
       </div>
 
       <div className="bg-card rounded-lg shadow">
-        <VehicleTable 
+        <VehicleTable
           key={mainVehicles.length} // Force re-render when vehicles change
-          vehicles={mainVehicles} 
+          vehicles={mainVehicles}
           drivers={[]}
           onSelectVehicle={handleSelectVehicle}
           onLinkDriver={handleLinkDriver}
         />
       </div>
 
-      <AddVehicleForm 
-        open={isFormOpen} 
-        onOpenChange={setIsFormOpen} 
-        onSubmit={handleFormSubmit} 
+      <AddVehicleForm
+        open={isFormOpen}
+        onOpenChange={setIsFormOpen}
+        onSubmit={handleFormSubmit}
       />
     </PageWrapper>
   );

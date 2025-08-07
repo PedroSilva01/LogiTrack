@@ -25,7 +25,7 @@ export function AuthLayout({
         <div className="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r">
           <div className="absolute inset-0 bg-gradient-to-br from-primary/90 to-primary/70" />
           <div className="relative z-20 flex items-center text-lg font-medium">
-            <Icons.logo className="mr-2 h-8 w-8 text-white" />
+            <Icons.checkCircle className="mr-2 h-8 w-8 text-white" />
             <span className="font-semibold text-white">Gestão OS</span>
           </div>
           <div className="relative z-20 mt-auto">
@@ -45,7 +45,7 @@ export function AuthLayout({
             <div className="flex flex-col space-y-2 text-center">
               {showLogo && (
                 <div className="mx-auto flex items-center justify-center space-x-2">
-                  <Icons.logo className="h-8 w-8 text-primary" />
+                  <Icons.checkCircle className="h-8 w-8 text-primary" />
                   <span className="text-2xl font-bold">Gestão OS</span>
                 </div>
               )}

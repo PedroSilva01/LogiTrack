@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { useFormContext } from 'react-hook-form';
-import { Input, InputProps } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-interface FormInputProps extends InputProps {
+
+export interface FormInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   name: string;
   label?: string;
   labelClassName?: string;
@@ -32,48 +33,43 @@ export function FormInput({
     register,
     formState: { errors },
   } = useFormContext();
-
   const error = errors[name];
 
   return (
-    <div className={cn('space-y-2', containerClassName)}>
+    <div className={cn('space-y-1.5', containerClassName)}>
       {label && (
-        <Label htmlFor={name} className={labelClassName} required={required}>
+        <Label htmlFor={name} className={cn('block text-sm font-medium text-gray-700', labelClassName)}>
           {label}
+          {required && <span className="text-red-500">*</span>}
         </Label>
       )}
       <div className="relative">
         {leftIcon && (
-          <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             {leftIcon}
           </div>
         )}
         <Input
           id={name}
           className={cn(
-            {
-              'pl-10': leftIcon,
-              'pr-10': rightIcon,
-              'border-destructive focus-visible:ring-destructive': error,
-            },
+            leftIcon ? 'pl-10' : 'pl-3',
+            rightIcon ? 'pr-10' : 'pr-3',
+            'w-full',
             className
           )}
-          aria-invalid={error ? 'true' : 'false'}
-          {...register(name)}
+          {...register(name, { required })}
           {...props}
         />
         {rightIcon && (
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
             {rightIcon}
           </div>
         )}
       </div>
-      {description && (
-        <p className="text-sm text-muted-foreground">{description}</p>
-      )}
-      {showError && error?.message && (
-        <p className="text-sm font-medium text-destructive">
-          {error.message.toString()}
+      {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
+      {showError && error && (
+        <p className="mt-1 text-sm text-red-600">
+          {typeof error.message === 'string' ? error.message : 'This field is required'}
         </p>
       )}
     </div>

@@ -15,7 +15,8 @@ export const Operations = lazy(() => import('@/pages/Operations'));
 export const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
 export const Reports = lazy(() => import('@/pages/Reports'));
 export const CreateTrip = lazy(() => import('@/pages/trips/CreateTrip'));
-export const LoginPage = lazy(() => import('@/pages/LoginPage'));
+// Update the import to use named import syntax
+import { LoginPage } from '@/features/auth/LoginPage';
 export const SignUpPage = lazy(() => import('@/pages/SignUpPage'));
 
 // Route configuration
@@ -34,7 +35,8 @@ export const ROUTES = {
   EDIT_CONTRACT: '/app/contratos/editar/:id',
   REPORTS: '/app/relatorios',
   CREATE_TRIP: '/app/viagens/criar',
-  SETTINGS: '/app/configuracoes'
+  SETTINGS: '/app/configuracoes',
+  PROFILE: '/app/perfil'
 };
 
 // Navigation items for the sidebar
@@ -76,7 +78,7 @@ export const getRoutes = (_user: User | null) => [
       { path: 'bi', element: <BusinessIntelligence /> },
       { path: 'veiculos', element: <Cars /> },
       { path: 'operacoes', element: <Operations /> },
-      { 
+      {
         path: 'contratos',
         children: [
           { index: true, element: <ContractsPage /> },

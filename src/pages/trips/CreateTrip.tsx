@@ -1,5 +1,4 @@
-import React, { React, { useState, useEffect, useContext } } from 'react';
-;
+import { useState, useEffect, useContext, ChangeEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { DataContext } from '@/contexts/DataContext';
@@ -10,12 +9,13 @@ import { supabase } from '@/lib/customSupabaseClient';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Select from '@/components/ui/select';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { MultiSelect } from '@/components/ui/multiselect-combobox';
+
 // --- Dynamically generate destiny options ---
 const destinyOptions = Array.from({ length: 70 }, (_, i) => {
   const value = `CACIQUE ${i + 1}`;
@@ -37,17 +37,39 @@ const tripPurposes = ['Entrega', 'Coleta', 'Transferência', 'Devolução'];
 
 const originOptions = ['Base Teresina', 'Base São Luis', 'Base Açailândia', 'Base Suape', 'Base Fortaleza'];
 
+interface Contract {
+  id: string;
+  name: string;
+  client_name: string;
+  sla_days: number;
+}
+
+interface FormData {
+  vehicle_id: string;
+  driver_id: string;
+  contract_id: string;
+  origin: string;
+  destination: string[];
+  start_date: Date | null;
+  end_date: Date | null;
+  purpose: string;
+  product_type: string;
+  fuel_type: string[];
+  estimated_profit: string;
+  status: string;
+}
+
 const CreateTrip = () => {
   // Hooks must be called at the top level
   const navigate = useNavigate();
   const { toast } = useToast();
   const { vehicles = [], drivers = [], addTrip, loading: contextLoading } = useContext(DataContext);
-  
+
   // State declarations
-  const [contracts, setContracts] = useState([]);
+  const [contracts, setContracts] = useState<Contract[]>([]);
   const [loadingContracts, setLoadingContracts] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     vehicle_id: '',
     driver_id: '',
     contract_id: '',
@@ -103,10 +125,56 @@ const CreateTrip = () => {
     );
   }
 
+  // Opções para os selects
+  const vehicleOptions = vehicles?.map(vehicle => ({
+    value: vehicle.id,
+    label: `${vehicle.plate} - ${vehicle.model}`
+  })) || [];
+
+  const contractOptions = [
+    {
+      value: 'none',
+      label: 'Sem contrato',
+      description: 'Viagem sem vínculo com contrato'
+    },
+    ...contracts.map(contract => ({
+      value: contract.id,
+      label: contract.name,
+      description: `${contract.client_name} • SLA: ${contract.sla_days} dias`
+    }))
+  ];
+
+  const driverOptions = drivers
+    .filter(d => d.status === 'Disponível')
+    .map(driver => ({
+      value: driver.id,
+      label: driver.name
+    }));
+
+  const originOptionsList = originOptions.map(origin => ({
+    value: origin,
+    label: origin
+  }));
+
+  const purposeOptions = tripPurposes.map(purpose => ({
+    value: purpose,
+    label: purpose
+  }));
+
+  const productTypeOptions = productTypes.map(type => ({
+    value: type,
+    label: type
+  }));
+
+  const fuelTypeOptions = fuelOptions.map(fuel => ({
+    value: fuel.value,
+    label: fuel.label
+  }));
+
   // --- State Management ---
 
   // --- Handlers ---
-  const handleFormChange = (field, value) => {
+  const handleFormChange = (field: keyof FormData, value: FormData[keyof FormData]) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -119,7 +187,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     if (!formData.driver_id) {
       toast({
         title: 'Motorista obrigatório',
@@ -128,7 +196,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     if (!formData.origin) {
       toast({
         title: 'Origem obrigatória',
@@ -137,7 +205,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     if (!formData.destination || formData.destination.length === 0) {
       toast({
         title: 'Destino obrigatório',
@@ -146,7 +214,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     if (!formData.start_date) {
       toast({
         title: 'Data de início obrigatória',
@@ -155,7 +223,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     if (!formData.purpose) {
       toast({
         title: 'Finalidade obrigatória',
@@ -164,7 +232,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     if (!formData.product_type) {
       toast({
         title: 'Tipo de produto obrigatório',
@@ -173,7 +241,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     if (formData.product_type === 'A granel' && (!formData.fuel_type || formData.fuel_type.length === 0)) {
       toast({
         title: 'Tipo de combustível obrigatório',
@@ -182,7 +250,7 @@ const CreateTrip = () => {
       });
       return false;
     }
-    
+
     return true;
   };
 
@@ -190,7 +258,7 @@ const CreateTrip = () => {
     if (!validateForm()) return;
 
     setIsSaving(true);
-    
+
     try {
       // Prepare trip data
       const tripToSave = {
@@ -257,83 +325,64 @@ const CreateTrip = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="vehicle_id">Veículo *</Label>
-              <Select onValueChange={value => handleFormChange('vehicle_id', value)} value={formData.vehicle_id}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione um veículo" />
-                </SelectTrigger>
-                <SelectContent>
-                  {vehicles?.map(vehicle => (
-                    <SelectItem key={vehicle.id} value={vehicle.id}>
-                      {vehicle.plate} - {vehicle.model}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Select
+                id="vehicle_id"
+                name="vehicle_id"
+                value={formData.vehicle_id}
+                onChange={(e) => handleFormChange('vehicle_id', e.target.value)}
+                options={vehicleOptions}
+                placeholder="Selecione um veículo"
+                className="w-full"
+                required
+              />
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="contract_id">Contrato (Opcional)</Label>
-              <Select 
-                onValueChange={value => handleFormChange('contract_id', value === 'none' ? '' : value)} 
+              <Select
+                id="contract_id"
+                name="contract_id"
                 value={formData.contract_id || 'none'}
+                onChange={(e) => handleFormChange('contract_id', e.target.value === 'none' ? '' : e.target.value)}
+                options={contractOptions}
+                placeholder={loadingContracts ? 'Carregando contratos...' : 'Selecione um contrato (opcional)'}
+                className="w-full"
                 disabled={loadingContracts}
-              >
-                <SelectTrigger>
-                  {loadingContracts ? (
-                    <span className="flex items-center">
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Carregando contratos...
-                    </span>
-                  ) : (
-                    <SelectValue placeholder="Selecione um contrato (opcional)" />
-                  )}
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">
-                    <div className="flex flex-col">
-                      <span className="font-medium">Sem contrato</span>
-                      <span className="text-xs text-muted-foreground">
-                        Viagem sem vínculo com contrato
-                      </span>
-                    </div>
-                  </SelectItem>
-                  {contracts.map(contract => (
-                    <SelectItem key={contract.id} value={contract.id}>
-                      <div className="flex flex-col">
-                        <span className="font-medium">{contract.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {contract.client_name} • SLA: {contract.sla_days} dias
-                        </span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
+
             <div className="space-y-2">
-              <Label htmlFor="driver">Motorista</Label>
-              <Select onValueChange={(value) => handleFormChange('driver_id', value)} value={formData.driver_id}>
-                <SelectTrigger id="driver"><SelectValue placeholder="Selecione um motorista" /></SelectTrigger>
-                <SelectContent>
-                  {drivers.filter(d => d.status === 'Disponível').map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="driver_id">Motorista *</Label>
+              <Select
+                id="driver_id"
+                name="driver_id"
+                value={formData.driver_id}
+                onChange={(e) => handleFormChange('driver_id', e.target.value)}
+                options={driverOptions}
+                placeholder="Selecione um motorista"
+                className="w-full"
+                required
+              />
             </div>
           </div>
 
           {/* Origin and Destination */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <div className="space-y-2">
-              <Label htmlFor="origin">Origem</Label>
-              <Select onValueChange={(value) => handleFormChange('origin', value)} value={formData.origin}>
-                <SelectTrigger id="origin"><SelectValue placeholder="Selecione a origem" /></SelectTrigger>
-                <SelectContent>
-                  {originOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}
-                </SelectContent>
-              </Select>
+            <div className="space-y-2">
+              <Label htmlFor="origin">Origem *</Label>
+              <Select
+                id="origin"
+                name="origin"
+                value={formData.origin}
+                onChange={(e) => handleFormChange('origin', e.target.value)}
+                options={originOptionsList}
+                placeholder="Selecione a origem"
+                className="w-full"
+                required
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="destination">Destino(s)</Label>
+              <Label htmlFor="destination">Destino(s) *</Label>
               <MultiSelect
                 id="destination"
                 options={destinyOptions}
@@ -375,22 +424,30 @@ const CreateTrip = () => {
           {/* Purpose and Product Type */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <Label htmlFor="purpose">Propósito da Viagem</Label>
-              <Select onValueChange={(value) => handleFormChange('purpose', value)} value={formData.purpose}>
-                <SelectTrigger id="purpose"><SelectValue placeholder="Selecione o propósito" /></SelectTrigger>
-                <SelectContent>
-                  {tripPurposes.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="purpose">Propósito da Viagem *</Label>
+              <Select
+                id="purpose"
+                name="purpose"
+                value={formData.purpose}
+                onChange={(e) => handleFormChange('purpose', e.target.value)}
+                options={purposeOptions}
+                placeholder="Selecione o propósito"
+                className="w-full"
+                required
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="product-type">Tipo de Produto</Label>
-              <Select onValueChange={(value) => handleFormChange('product_type', value)} value={formData.product_type}>
-                <SelectTrigger id="product-type"><SelectValue placeholder="Selecione o tipo de produto" /></SelectTrigger>
-                <SelectContent>
-                  {productTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="product_type">Tipo de Produto *</Label>
+              <Select
+                id="product_type"
+                name="product_type"
+                value={formData.product_type}
+                onChange={(e) => handleFormChange('product_type', e.target.value)}
+                options={productTypeOptions}
+                placeholder="Selecione o tipo de produto"
+                className="w-full"
+                required
+              />
             </div>
           </div>
 
@@ -398,28 +455,31 @@ const CreateTrip = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {formData.product_type === 'A granel' && (
               <div className="space-y-2">
-                <Label htmlFor="fuel-type">Combustível(eis)</Label>
-                <MultiSelect
-                  id="fuel-type"
-                  options={fuelOptions}
-                  selected={formData.fuel_type}
-                  onChange={(value) => handleFormChange('fuel_type', value)}
-                  placeholder="Selecione o(s) combustível(eis)"
+                <Label htmlFor="fuel_type">Tipo de Combustível *</Label>
+                <Select
+                  id="fuel_type"
+                  name="fuel_type"
+                  value={formData.fuel_type}
+                  onChange={(e) => handleFormChange('fuel_type', e.target.value)}
+                  options={fuelTypeOptions}
+                  placeholder="Selecione o tipo de combustível"
+                  className="w-full"
+                  required
                 />
               </div>
             )}
-             <div className="space-y-2 max-w-xs">
+            <div className="space-y-2 max-w-xs">
               <Label htmlFor="estimated_profit">Lucro Estimado (CTE) (Opcional)</Label>
               <div className="relative">
                 <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  id="estimated_profit" 
-                  type="number" 
-                  step="0.01" 
-                  value={formData.estimated_profit} 
-                  onChange={(e) => handleFormChange('estimated_profit', e.target.value)} 
-                  placeholder="0.00" 
-                  className="pl-8" 
+                <Input
+                  id="estimated_profit"
+                  type="number"
+                  step="0.01"
+                  value={formData.estimated_profit}
+                  onChange={(e) => handleFormChange('estimated_profit', e.target.value)}
+                  placeholder="0.00"
+                  className="pl-8"
                 />
               </div>
             </div>

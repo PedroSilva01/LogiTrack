@@ -1,13 +1,12 @@
-import React, { React, { useState, useEffect } } from 'react';
-;
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import Textarea from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -53,7 +52,7 @@ export default function ContractForm() {
 
   useEffect(() => {
     if (clientSearch) {
-      const filtered = clients.filter(client => 
+      const filtered = clients.filter(client =>
         client.name.toLowerCase().includes(clientSearch.toLowerCase()) ||
         client.email.toLowerCase().includes(clientSearch.toLowerCase())
       );
@@ -88,19 +87,19 @@ export default function ContractForm() {
         .single();
 
       if (error) throw error;
-      
+
       if (data) {
         reset({
           ...data,
           start_date: format(parseISO(data.start_date), 'yyyy-MM-dd'),
           end_date: format(parseISO(data.end_date), 'yyyy-MM-dd'),
         });
-        
+
         setDate({
           start: new Date(data.start_date),
           end: new Date(data.end_date)
         });
-        
+
         // Find and set the client
         const client = clients.find(c => c.id === data.client_id);
         if (client) {
@@ -118,12 +117,12 @@ export default function ContractForm() {
   const onSubmit = async (data) => {
     try {
       setLoading(true);
-      
+
       if (!selectedClient) {
         alert('Por favor, selecione um cliente');
         return;
       }
-      
+
       const contractData = {
         ...data,
         client_id: selectedClient.id,
@@ -141,7 +140,7 @@ export default function ContractForm() {
           .eq('id', id);
 
         if (error) throw error;
-        
+
         alert('Contrato atualizado com sucesso!');
       } else {
         // Create new contract
@@ -150,10 +149,10 @@ export default function ContractForm() {
           .insert([contractData]);
 
         if (error) throw error;
-        
+
         alert('Contrato criado com sucesso!');
       }
-      
+
       navigate('/contracts');
     } catch (error) {
       console.error('Error saving contract:', error);
@@ -344,7 +343,7 @@ export default function ContractForm() {
                     id="sla_days"
                     type="number"
                     min="1"
-                    {...register('sla_days', { 
+                    {...register('sla_days', {
                       required: 'SLA é obrigatório',
                       min: { value: 1, message: 'O SLA deve ser de pelo menos 1 dia' }
                     })}

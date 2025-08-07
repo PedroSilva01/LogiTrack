@@ -4,11 +4,12 @@ import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/ui/icons';
-type FileWithPreview = File & {
-  preview?: string;
-};
 
-interface FormFileInputProps {
+export interface FileWithPreview extends File {
+  preview?: string;
+}
+
+export interface FormFileInputProps {
   name: string;
   label?: string;
   labelClassName?: string;
@@ -23,6 +24,8 @@ interface FormFileInputProps {
   maxFiles?: number;
   maxSize?: number; // in bytes
   onFileChange?: (files: FileWithPreview[]) => void;
+  onFileRemove?: (file: FileWithPreview) => void;
+  onFileUpload?: (files: FileWithPreview[]) => Promise<void>;
 }
 
 export function FormFileInput({
@@ -40,11 +43,13 @@ export function FormFileInput({
   maxFiles = 1,
   maxSize = 5 * 1024 * 1024, // 5MB
   onFileChange,
+  onFileRemove,
+  onFileUpload,
 }: FormFileInputProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [files, setFiles] = React.useState<FileWithPreview[]>([]);
   const [isDragging, setIsDragging] = React.useState(false);
-  
+
   const {
     control,
     setValue,
@@ -127,9 +132,9 @@ export function FormFileInput({
     e.preventDefault();
     e.stopPropagation();
     setIsDragging(false);
-    
+
     if (disabled) return;
-    
+
     const droppedFiles = e.dataTransfer.files;
     if (droppedFiles) {
       handleFileChange(droppedFiles);
@@ -155,8 +160,8 @@ export function FormFileInput({
             <div
               className={cn(
                 'border-2 border-dashed rounded-lg p-6 text-center transition-colors',
-                isDragging 
-                  ? 'border-primary bg-primary/5' 
+                isDragging
+                  ? 'border-primary bg-primary/5'
                   : 'border-border hover:border-primary/50',
                 {
                   'border-destructive': error,

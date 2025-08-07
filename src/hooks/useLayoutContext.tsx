@@ -1,5 +1,4 @@
-import React, { React, { useContext } } from 'react';
-;
+import { useContext } from 'react';
 import LayoutContext from '@/contexts/LayoutContext';
 /**
  * Hook personalizado para acessar o contexto de layout
@@ -8,11 +7,11 @@ import LayoutContext from '@/contexts/LayoutContext';
  */
 export function useLayoutContext() {
   const context = useContext(LayoutContext);
-  
+
   if (!context) {
     throw new Error('useLayoutContext deve ser usado dentro de um LayoutProvider');
   }
-  
+
   return context;
 }
 

@@ -173,21 +173,6 @@ function SidebarComponent({ isOpen, onOpenChange, collapsed, onCollapsedChange }
             {navItems.map((item) => (
               <div key={item.href} className="space-y-1">
                 {renderNavItem(item)}
-                        className={({ isActive }) =>
-                          cn(
-                            'flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                            isActive
-                              ? 'bg-primary/10 text-primary'
-                              : 'text-muted-foreground hover:bg-muted/50'
-                          )
-                        }
-                      >
-                        <Icon className="mr-2 h-4 w-4" />
-                        {!collapsed && subItem.title}
-                      </NavLink>
-                    ))}
-                  </div>
-                ) : null}
               </div>
             ))}
           </nav>

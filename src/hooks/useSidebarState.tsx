@@ -1,5 +1,4 @@
-import React, { React, { useState, useCallback, useEffect } } from 'react';
-;
+import { useState, useCallback, useEffect } from 'react';
 
 export function useSidebarState() {
   const [isOpen, setIsOpen] = useState(false);

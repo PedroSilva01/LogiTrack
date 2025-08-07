@@ -90,7 +90,8 @@ const config = [
       'jsx-a11y/alt-text': 'warn',
       'jsx-a11y/anchor-has-content': 'warn',
       'jsx-a11y/aria-props': 'warn',
-      'jsx-a11y/aria-role': ['warn', { ignoreNonDOM: true }]
+      'jsx-a11y/aria-role': ['warn', { ignoreNonDOM: true }],
+      'react/no-duplicate-imports': ['error', { 'includeExports': true }]
     }
   },
 

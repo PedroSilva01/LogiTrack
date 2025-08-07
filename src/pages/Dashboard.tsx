@@ -1,11 +1,29 @@
-import { React, useState  } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Truck, Wrench, CheckCircle, Loader2, AlertTriangle, Clock, MapPin } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { fetchDashboardData } from '../lib/supabase/dashboardQueries';
 import { useUser } from '../contexts/UserContext';
-import { PieChart, BarChart } from '@/components/charts/PieChart';
-import { supabase } from '../lib/customSupabaseClient';
 import '../styles/effects.css';
-const StatCard = ({ title, value, change, icon: Icon, bgColor, trend, description }) => (
+
+interface StatCardProps {
+  title: string;
+  value: string | number;
+  change?: number;
+  icon: any;
+  bgColor?: string;
+  trend?: string;
+  description?: string | React.ReactNode;
+}
+
+const StatCard = ({
+  title,
+  value,
+  change,
+  icon: Icon,
+  bgColor,
+  trend,
+  description
+}: StatCardProps) => (
   <div className="glass-card hover:shadow-xl transition-all duration-300">
     <div className="flex items-start justify-between">
       <div>
@@ -13,10 +31,9 @@ const StatCard = ({ title, value, change, icon: Icon, bgColor, trend, descriptio
         <p className="text-2xl font-bold text-gray-900 dark:text-white mt-2">{value}</p>
         {change !== undefined && (
           <div className="mt-2 flex items-center">
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-              change >= 0 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' 
-                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
-            }`}>
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${change >= 0 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+              : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+              }`}>
               {change >= 0 ? '↑' : '↓'} {Math.abs(change)}%
             </span>
             {trend && (
@@ -37,10 +54,34 @@ const StatCard = ({ title, value, change, icon: Icon, bgColor, trend, descriptio
   </div>
 );
 
+interface DashboardData {
+  totalVehicles: number;
+  inRouteCount: number;
+  maintenanceCount: number;
+  availableCount: number;
+  recentVehicles: Array<{
+    id: string;
+    name: string;
+    plate: string;
+    status: string;
+    lastMaintenance: string;
+    nextMaintenance: string;
+  }>;
+  monthlyMaintenance: Array<{
+    month: string;
+    count: number;
+  }>;
+  statusData: Array<{
+    status: string;
+    count: number;
+    percentage: number;
+  }>;
+}
+
 const Dashboard = () => {
   console.log('Dashboard rendering');
-  const { profile, user } = useUser();
-  const [dashboardData, setDashboardData] = useState({
+  const { profile, user, loading: userLoading } = useUser();
+  const [dashboardData, setDashboardData] = useState<DashboardData>({
     totalVehicles: 0,
     inRouteCount: 0,
     maintenanceCount: 0,
@@ -49,89 +90,35 @@ const Dashboard = () => {
     monthlyMaintenance: [],
     statusData: []
   });
-  const [error, setError] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<Error | null>(null);
 
-  const loadData = React.useCallback(async () => {
-    try {
-      setIsLoading(true);
-      const data = await fetchDashboardData();
-      setDashboardData(data);
-    } catch (err) {
-      console.error('Failed to load dashboard data:', err);
-      setError('Falha ao carregar os dados do painel. Tente novamente mais tarde.');
-    } finally {
-      setIsLoading(false);
-    }
+  useEffect(() => {
+    const loadDashboardData = async () => {
+      try {
+        setLoading(true);
+        const data = await fetchDashboardData();
+        setDashboardData(data);
+      } catch (err) {
+        console.error('Failed to load dashboard data:', err);
+        setError(err instanceof Error ? err : new Error('Failed to load dashboard data'));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDashboardData();
   }, []);
 
-  // Use a ref to track if we're already loading data
-  const isLoadingRef = React.useRef(false);
+  if (userLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin" />
+      </div>
+    );
+  }
 
-  // Debounced data loading
-  const debouncedLoadData = React.useCallback(() => {
-    if (isLoadingRef.current) return;
-    isLoadingRef.current = true;
-    loadData().finally(() => {
-      isLoadingRef.current = false;
-    });
-  }, [loadData]);
-
-  // Initial data load
-  React.useEffect(() => {
-    debouncedLoadData();
-  }, [debouncedLoadData]);
-
-  // Set up real-time subscription with visibility awareness
-  React.useEffect(() => {
-    let subscription = null;
-    let isMounted = true;
-
-    const handleVisibilityChange = () => {
-      if (!isMounted) return;
-      
-      if (document.visibilityState === 'visible') {
-        // Refresh data when tab becomes visible
-        debouncedLoadData();
-        
-        // Set up subscription if not already active
-        if (!subscription) {
-          subscription = supabase
-            .channel('vehicles_changes')
-            .on('postgres_changes', 
-              { 
-                event: '*', 
-                schema: 'public', 
-                table: 'veiculos' 
-              }, 
-              debouncedLoadData
-            )
-            .subscribe();
-        }
-      } else if (subscription) {
-        // Clean up subscription when tab is hidden
-        subscription.unsubscribe();
-        subscription = null;
-      }
-    };
-
-    // Initial setup
-    handleVisibilityChange();
-    
-    // Add visibility change listener
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    // Cleanup
-    return () => {
-      isMounted = false;
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (subscription) {
-        subscription.unsubscribe();
-      }
-    };
-  }, [debouncedLoadData]);
-
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
@@ -147,7 +134,7 @@ const Dashboard = () => {
             <AlertTriangle className="h-5 w-5 text-red-400" />
           </div>
           <div className="ml-3">
-            <p className="text-sm text-red-700">{error}</p>
+            <p className="text-sm text-red-700">{error.message}</p>
           </div>
         </div>
       </div>
@@ -177,6 +164,7 @@ const Dashboard = () => {
     console.log('View history clicked');
     // Example: navigate('/maintenance/history');
   };
+
   return (
     <div>
       <h1>Dashboard</h1>
@@ -265,7 +253,16 @@ const Dashboard = () => {
             </div>
             <div className="h-64">
               {statusData && statusData.length > 0 ? (
-                <PieChart data={statusData} />
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={statusData}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="status" />
+                    <YAxis />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="count" fill="#8884d8" />
+                  </BarChart>
+                </ResponsiveContainer>
               ) : (
                 <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
                   Nenhum dado disponível
@@ -275,7 +272,7 @@ const Dashboard = () => {
             <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
               <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400">
                 <span>Total de veículos: {totalVehicles}</span>
-                <button 
+                <button
                   onClick={handleViewReport}
                   className="text-primary-600 dark:text-primary-400 font-medium hover:underline focus:outline-none focus:ring-2 focus:ring-primary-500 rounded"
                 >
@@ -284,7 +281,7 @@ const Dashboard = () => {
               </div>
             </div>
           </div>
-          
+
           <div className="glass-card hover:shadow-xl transition-transform duration-300 hover:-translate-y-1">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Manutenções por Mês</h3>
@@ -298,7 +295,16 @@ const Dashboard = () => {
             </div>
             <div className="h-64">
               {monthlyMaintenance && monthlyMaintenance.length > 0 ? (
-                <BarChart data={monthlyMaintenance} />
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyMaintenance}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="count" fill="#8884d8" />
+                  </BarChart>
+                </ResponsiveContainer>
               ) : (
                 <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
                   Nenhum dado disponível
@@ -308,9 +314,9 @@ const Dashboard = () => {
             <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
               <div className="flex justify-between items-center">
                 <div className="text-sm text-gray-500 dark:text-gray-400">
-                  Total de manutenções: {monthlyMaintenance.reduce((sum, item) => sum + item.value, 0)}
+                  Total de manutenções: {monthlyMaintenance.reduce((sum, item) => sum + item.count, 0)}
                 </div>
-                <button 
+                <button
                   onClick={handleViewHistory}
                   className="text-sm flex items-center text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 rounded"
                 >
@@ -350,11 +356,10 @@ const Dashboard = () => {
                       <div className="text-sm text-gray-500">{vehicle.plate}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        vehicle.status === 'Em rota' || vehicle.status === 'Descarregando' ? 'bg-blue-100 text-blue-800' :
+                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${vehicle.status === 'Em rota' || vehicle.status === 'Descarregando' ? 'bg-blue-100 text-blue-800' :
                         vehicle.status === 'Disponível' ? 'bg-green-100 text-green-800' :
-                        'bg-yellow-100 text-yellow-800'
-                      }`}>
+                          'bg-yellow-100 text-yellow-800'
+                        }`}>
                         {vehicle.status}
                       </span>
                     </td>

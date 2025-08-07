@@ -1,20 +1,52 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useTheme } from '@/contexts/ThemeContext';
-import { useAuth } from '@/contexts/AuthContext';
-import { useToast } from '@/components/ui/use-toast';
-import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '@/contexts/authContext';
 import { cn } from '@/lib/utils';
-import { Menu, Bell, Search, X, Settings, ChevronDown, MessageSquare, RefreshCw, User, LogOut, Sun, Moon, HelpCircle } from 'lucide-react';
+import { Menu, Bell, Settings, User, LogOut, Sun, Moon, X, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Input from '@/components/ui/input';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator, DropdownMenuGroup } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Notification } from '@/types/notification';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
+import { useToast } from '@/components/ui/use-toast';
+import { ROUTES } from '@/config/routes';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+
+// AuthContext type
+interface AuthContextType {
+  user: any;
+  signOut: () => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+// Define ThemeContext type
+interface ThemeContextType {
+  theme: string;
+  resolvedTheme: string;
+  setTheme: (theme: string) => void;
+  toggleTheme: () => void;
+  isDark: boolean;
+}
+
+// Notification type
+interface Notification {
+  id: number;
+  title: string;
+  description: string;
+  read: boolean;
+  time: string;
+  type: 'message' | 'update' | 'error' | 'success';
+}
+
+interface ThemeContextType {
+  theme: string;
+  resolvedTheme: string;
+  setTheme: (theme: string) => void;
+  toggleTheme: () => void;
+  isDark: boolean;
+}
 
 // Componente de notificações
 const Notifications = ({ className = '' }: { className?: string }) => {
@@ -64,6 +96,12 @@ const Notifications = ({ className = '' }: { className?: string }) => {
     setNotifications(notifications.map(n => ({ ...n, read: true })));
   };
 
+  const markAsRead = (id: number) => {
+    setNotifications(notifications.map(n =>
+      n.id === id ? { ...n, read: true } : n
+    ));
+  };
+
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <TooltipProvider>
@@ -96,21 +134,24 @@ const Notifications = ({ className = '' }: { className?: string }) => {
         {notifications.map((notification) => (
           <DropdownMenuItem
             key={notification.id}
-            className={`flex items-center p-4 ${notification.read ? 'bg-gray-50' : 'bg-white'}`}
+            className={cn(
+              "flex flex-col items-start gap-1 p-3 cursor-pointer hover:bg-accent/50",
+              !notification.read && "bg-accent/30"
+            )}
+            onClick={() => markAsRead(notification.id)}
           >
-            <div className="flex-1">
-              <h3 className="font-medium">{notification.title}</h3>
-              <p className="text-sm text-gray-500">{notification.description}</p>
+            <div className="flex items-start justify-between w-full">
+              <h5 className="font-medium text-sm">{notification.title}</h5>
+              <span className="text-xs text-muted-foreground">
+                {notification.time}
+              </span>
             </div>
-            <div className="ml-4 flex items-center space-x-2">
-              <span className="text-sm text-gray-500">{notification.time}</span>
-              {notification.type === 'message' && (
-                <MessageSquare className="h-4 w-4 text-blue-500" />
-              )}
-              {notification.type === 'update' && (
-                <RefreshCw className="h-4 w-4 text-green-500" />
-              )}
-            </div>
+            <p className="text-sm text-muted-foreground">
+              {notification.description}
+            </p>
+            {!notification.read && (
+              <div className="h-2 w-2 rounded-full bg-primary absolute right-2 top-3" />
+            )}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
@@ -123,183 +164,26 @@ const Notifications = ({ className = '' }: { className?: string }) => {
       </DropdownMenuContent>
     </DropdownMenu>
   );
-
-
-  title: 'Novo relatório disponível',
-    description: 'O relatório mensal de desempenho está pronto',
-      read: false,
-        time: '2 min atrás',
-          type: 'info'
-},
-  {
-    id: 2,
-    title: 'Atualização do sistema',
-    description: 'Nova versão disponível (v2.5.0)',
-    read: true,
-    time: '1 hora atrás',
-    type: 'update'
-          },
-        ]);
-      } catch (error) {
-  console.error('Erro ao carregar notificações:', error);
-  toast({
-    title: 'Erro',
-    description: 'Não foi possível carregar as notificações',
-    variant: 'destructive',
-  });
-}
-    };
-
-fetchNotifications();
-  }, [toast]);
-
-const unreadCount = notifications.filter(n => !n.read).length;
-
-const markAsRead = (id: number) => {
-  setNotifications(notifications.map(n =>
-    n.id === id ? { ...n, read: true } : n
-  ));
-};
-
-const markAllAsRead = () => {
-  setNotifications(notifications.map(n => ({ ...n, read: true })));
-};
-
-return (
-  <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn("relative", className)}
-              aria-label="Notificações"
-            >
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center">
-                  {unreadCount}
-                </span>
-              )}
-            </Button>
-          </DropdownMenuTrigger>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          <p>Notificações</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-
-    <DropdownMenuContent
-      className="w-80 p-0"
-      align="end"
-      forceMount
-      onCloseAutoFocus={(e) => e.preventDefault()}
-    >
-      <div className="flex items-center justify-between p-4 border-b">
-        <h4 className="font-semibold">Notificações</h4>
-        <div className="flex items-center gap-2">
-          {unreadCount > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 text-xs"
-              onClick={(e) => {
-                e.stopPropagation();
-                markAllAsRead();
-              }}
-            >
-              Marcar todas como lidas
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsOpen(false);
-            }}
-          >
-            <X className="h-4 w-4" />
-            <span className="sr-only">Fechar</span>
-          </Button>
-        </div>
-      </div>
-
-      <div className="max-h-[400px] overflow-y-auto">
-        {notifications.length > 0 ? (
-          <div className="divide-y">
-            {notifications.map((notification) => (
-              <DropdownMenuItem
-                key={notification.id}
-                className={cn(
-                  "flex flex-col items-start gap-1 p-3 cursor-pointer hover:bg-accent/50",
-                  !notification.read && "bg-accent/30"
-                )}
-                onClick={() => markAsRead(notification.id)}
-              >
-                <div className="flex items-start justify-between w-full">
-                  <h5 className="font-medium text-sm">{notification.title}</h5>
-                  <span className="text-xs text-muted-foreground">
-                    {notification.time}
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {notification.description}
-                </p>
-                {!notification.read && (
-                  <div className="h-2 w-2 rounded-full bg-primary absolute right-2 top-3" />
-                )}
-              </DropdownMenuItem>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center p-6 text-center">
-            <Bell className="h-8 w-8 text-muted-foreground mb-2" />
-            <h5 className="font-medium">Nenhuma notificação</h5>
-            <p className="text-sm text-muted-foreground">
-              Você não tem notificações no momento
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="p-2 border-t">
-        <Button variant="ghost" className="w-full justify-center text-sm">
-          Ver todas as notificações
-        </Button>
-      </div>
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
 };
 
 // Componente de perfil do usuário
 const UserProfile = () => {
-  const { user, signOut } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
-  const handleSignOut = async () => {
+  const handleSignOut = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     try {
-      await signOut();
+      await logout();
       navigate(ROUTES.LOGIN);
-      toast({
-        title: 'Até logo!',
-        description: 'Você saiu da sua conta com sucesso.',
-      });
     } catch (error) {
       console.error('Erro ao sair:', error);
-      toast({
-        title: 'Erro',
-        description: 'Ocorreu um erro ao tentar sair. Tente novamente.',
-        variant: 'destructive',
-      });
     }
   };
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <DropdownMenu>
@@ -309,28 +193,22 @@ const UserProfile = () => {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                className="flex items-center gap-2 p-1.5 rounded-full"
-                aria-label="Abrir menu do usuário"
+                size="icon"
+                className="relative"
+                aria-label="Perfil"
               >
                 <Avatar className="h-8 w-8">
                   <AvatarImage
-                    src={user?.user_metadata?.avatar_url}
-                    alt={user?.email}
+                    src={user.user_metadata?.avatar_url}
+                    alt={user.email}
                   />
                   <AvatarFallback>
-                    {user?.email?.charAt(0).toUpperCase() || 'U'}
+                    {user.email?.charAt(0).toUpperCase() || 'U'}
                   </AvatarFallback>
                 </Avatar>
-                <span className="hidden md:inline-flex items-center gap-1">
-                  {user?.user_metadata?.name || 'Usuário'}
-                  <ChevronDown className="h-4 w-4 opacity-50" />
-                </span>
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent side="bottom">
-            <p>Conta</p>
-          </TooltipContent>
         </Tooltip>
       </TooltipProvider>
 
@@ -338,19 +216,19 @@ const UserProfile = () => {
         <div className="flex items-center gap-3 p-2">
           <Avatar className="h-10 w-10">
             <AvatarImage
-              src={user?.user_metadata?.avatar_url}
-              alt={user?.email}
+              src={user.user_metadata?.avatar_url}
+              alt={user.email}
             />
             <AvatarFallback>
-              {user?.email?.charAt(0).toUpperCase() || 'U'}
+              {user.email?.charAt(0).toUpperCase() || 'U'}
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium truncate">
-              {user?.user_metadata?.name || 'Usuário'}
+              {user.user_metadata?.name || 'Usuário'}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              {user?.email || 'carregando...'}
+              {user.email || 'carregando...'}
             </p>
           </div>
         </div>
@@ -390,10 +268,10 @@ const UserProfile = () => {
 const SearchBar = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const searchInputRef = useRef(null);
+  const searchInputRef = useRef<HTMLDivElement>(null);
   const isMobile = useMediaQuery('(max-width: 768px)');
 
-  const handleSearch = (e) => {
+  const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       // Implementar lógica de busca
@@ -402,8 +280,8 @@ const SearchBar = () => {
   };
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (isSearchOpen && searchInputRef.current && !searchInputRef.current.contains(event.target)) {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (isSearchOpen && searchInputRef.current && !searchInputRef.current.contains(event.target as Node)) {
         setIsSearchOpen(false);
       }
     };
@@ -441,26 +319,33 @@ const SearchBar = () => {
           {isSearchOpen ? (
             <X className="h-5 w-5" />
           ) : (
+            <Search className="h-5 w-5" />
+          )}
+        </Button>
+      </div>
+    );
+  }
+
   return (
-          <div className="flex-1">
-            <Input
-              type="search"
-              placeholder="Pesquisar..."
-              className="w-full"
-              name="search"
-              autoFocus
-            />
-          </div>
-          );
+    <div className="flex-1">
+      <Input
+        type="search"
+        placeholder="Pesquisar..."
+        className="w-full"
+        name="search"
+        value={searchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && handleSearch(e)}
+      />
+    </div>
+  );
 };
 
-const ModernHeader = ({ toggleSidebar, className = '' }: { toggleSidebar: () => void; className?: string }) => {
-  const { theme, toggleTheme } = useTheme();
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+const ModernHeader = ({ toggleSidebar }: { toggleSidebar: () => void }) => {
+  const { resolvedTheme, toggleTheme, isDark } = useTheme();
+  const { user, signOut } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
-  const isMobile = useMediaQuery('(max-width: 768px)');
 
   const handleScroll = () => {
     if (headerRef.current) {
@@ -472,6 +357,10 @@ const ModernHeader = ({ toggleSidebar, className = '' }: { toggleSidebar: () => 
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <header
@@ -487,7 +376,7 @@ const ModernHeader = ({ toggleSidebar, className = '' }: { toggleSidebar: () => 
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              onClick={toggleSidebar}
               className="lg:hidden"
             >
               <Menu className="h-6 w-6" />
@@ -499,13 +388,12 @@ const ModernHeader = ({ toggleSidebar, className = '' }: { toggleSidebar: () => 
           <div className="flex items-center space-x-4">
             <Notifications />
             <UserProfile />
-            <ThemeToggle theme={theme} toggleTheme={toggleTheme} />
+            <ThemeToggle theme={resolvedTheme} toggleTheme={toggleTheme} />
           </div>
         </div>
       </div>
     </header>
   );
-
 };
 
 export default ModernHeader;

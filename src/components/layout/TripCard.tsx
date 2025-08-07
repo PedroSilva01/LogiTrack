@@ -1,5 +1,5 @@
-import { React, useEffect, useState, useMemo, useCallback, memo  } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import React, { useEffect, useState, useMemo, memo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Truck, User, Route, MoreVertical, Droplet, FileSignature, Clock, AlertTriangle, CheckCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -7,24 +7,55 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from '@/components/ui/button';
 import { TRIP_STATUS, getAllTripStatuses } from '@/utils/statusUtils';
 import { supabase } from '@/lib/customSupabaseClient';
-import { format, parseISO, isAfter, addDays } from 'date-fns';
+import { parseISO, isAfter, addDays } from 'date-fns';
+
+interface TripCardProps {
+  trip: {
+    id: string;
+    origin: string;
+    destination: string | string[];
+    vehicles?: {
+      id: string;
+      name: string;
+      plate: string;
+    };
+    drivers?: {
+      id: string;
+      name: string;
+      avatar_url: string;
+    };
+    cargo_type?: string[];
+    contract_id?: string;
+    contracts?: any;
+    status?: keyof typeof TRIP_STATUS;
+    trip_date?: string | Date;
+  };
+  onUpdateStatus: (tripId: string, newStatus: keyof typeof TRIP_STATUS) => Promise<void>;
+}
+
+interface SlaStatus {
+  isBreached: boolean;
+  deadline: Date;
+  daysRemaining: number;
+}
+
 // Get all trip statuses for the dropdown
 const tripStatuses = getAllTripStatuses();
 
-const TripCard = memo(({ trip, onUpdateStatus }) => {
+const TripCard = memo(({ trip, onUpdateStatus }: TripCardProps) => {
   const [contract, setContract] = useState(() => trip.contracts || null);
   const [loading, setLoading] = useState(() => !trip.contracts);
-  const [slaStatus, setSlaStatus] = useState(null);
-  
-  const destinationText = useMemo(() => 
+  const [slaStatus, setSlaStatus] = useState<SlaStatus | null>(null);
+
+  const destinationText = useMemo(() =>
     Array.isArray(trip.destination) ? trip.destination.join(', ') : trip.destination,
     [trip.destination]
   );
-  
+
   // Otimização: Carrega o contrato apenas se necessário
   useEffect(() => {
     let isMounted = true;
-    
+
     const fetchContract = async () => {
       if (!trip.contract_id || trip.contracts) {
         if (isMounted) {
@@ -33,18 +64,18 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
         }
         return;
       }
-      
+
       try {
         if (isMounted) setLoading(true);
-        
+
         const { data, error } = await supabase
           .from('contracts')
           .select('*')
           .eq('id', trip.contract_id)
           .single();
-          
+
         if (error) throw error;
-        
+
         if (isMounted) {
           setContract(data);
           setLoading(false);
@@ -54,36 +85,43 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
         if (isMounted) setLoading(false);
       }
     };
-    
+
     fetchContract();
-    
+
     return () => {
       isMounted = false;
     };
   }, [trip.contract_id, trip.contracts]);
-  
+
   // Otimização: Calcula o status do SLA de forma mais eficiente
   useEffect(() => {
     if (!contract || !trip.trip_date) return;
-    
+
     // Usa requestAnimationFrame para cálculos fora da thread principal
     const rafId = requestAnimationFrame(() => {
       try {
-        const tripDate = typeof trip.trip_date === 'string' ? parseISO(trip.trip_date) : new Date(trip.trip_date);
+        if (!trip.trip_date) {
+          setSlaStatus(null);
+          return;
+        }
+
+        const tripDate = typeof trip.trip_date === 'string'
+          ? parseISO(trip.trip_date)
+          : new Date(trip.trip_date);
         const slaDeadline = addDays(tripDate, contract.sla_days || 0);
         const now = new Date();
-        
+
         const newSlaStatus = {
           isBreached: isAfter(now, slaDeadline),
           deadline: slaDeadline,
-          daysRemaining: Math.ceil((slaDeadline - now) / (1000 * 60 * 60 * 24))
+          daysRemaining: Math.ceil((slaDeadline.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
         };
-        
+
         // Atualiza o estado apenas se houver mudanças
         setSlaStatus(prev => {
-          if (!prev || 
-              prev.isBreached !== newSlaStatus.isBreached || 
-              prev.daysRemaining !== newSlaStatus.daysRemaining) {
+          if (!prev ||
+            prev.isBreached !== newSlaStatus.isBreached ||
+            prev.daysRemaining !== newSlaStatus.daysRemaining) {
             return newSlaStatus;
           }
           return prev;
@@ -92,7 +130,7 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
         console.error('Error calculating SLA status:', error);
       }
     });
-    
+
     return () => cancelAnimationFrame(rafId);
   }, [contract, trip.trip_date]);
 
@@ -117,9 +155,9 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
             {tripStatuses.map(status => {
               const handleStatusChange = () => onUpdateStatus(trip.id, status);
               return (
-                <DropdownMenuItem 
-                  key={status} 
-                  onClick={handleStatusChange} 
+                <DropdownMenuItem
+                  key={status}
+                  onClick={handleStatusChange}
                   disabled={trip.status === status}
                   className="min-w-[180px]"
                 >
@@ -160,7 +198,7 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
               </div>
             </Link>
           ) : (
-             <div className="flex items-center gap-2 p-1 -ml-1 h-[40px]">
+            <div className="flex items-center gap-2 p-1 -ml-1 h-[40px]">
               <Avatar className="h-8 w-8 bg-muted">
                 <User className="h-5 w-5 text-muted-foreground" />
               </Avatar>
@@ -184,7 +222,7 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
               </ul>
             </div>
           )}
-          
+
           {/* Contract Information */}
           {loading ? (
             <div className="pt-2 border-t border-dashed flex items-center gap-2 text-sm text-muted-foreground">
@@ -205,14 +243,13 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
                   <span>SLA: {contract.sla_days} dias</span>
                 </div>
               </div>
-              
+
               {/* SLA Status Badge */}
               {slaStatus && (
-                <div className={`mt-2 text-xs px-2 py-1 rounded-md flex items-center gap-1 ${
-                  slaStatus.isBreached 
-                    ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400' 
-                    : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                }`}>
+                <div className={`mt-2 text-xs px-2 py-1 rounded-md flex items-center gap-1 ${slaStatus.isBreached
+                  ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                  : 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                  }`}>
                   {slaStatus.isBreached ? (
                     <>
                       <AlertTriangle className="h-3 w-3" />
@@ -239,9 +276,8 @@ const TripCard = memo(({ trip, onUpdateStatus }) => {
       </CardContent>
     </Card>
   );
-};
+});
 
-// Adiciona displayName para facilitar a depuração
 TripCard.displayName = 'TripCard';
 
 export default React.memo(TripCard, (prevProps, nextProps) => {
@@ -255,4 +291,3 @@ export default React.memo(TripCard, (prevProps, nextProps) => {
     prevProps.onUpdateStatus === nextProps.onUpdateStatus
   );
 });
-  

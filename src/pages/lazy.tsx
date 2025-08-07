@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
+
 /**
  * Higher-Order Component para carregamento preguiçoso de páginas com tratamento de erros
  * @param {Function} importComponent - Função de importação dinâmica (ex: () => import('./Component'))
@@ -8,10 +9,10 @@ import ErrorBoundary from '@/components/common/ErrorBoundary';
  * @param {React.Component} options.ErrorComponent - Componente de erro
  * @returns {React.Component} - Componente carregado dinamicamente
  */
-const lazy = (importComponent, { 
+export function lazy(importComponent, {
   Fallback = null,
-  ErrorComponent = null 
-} = {}) => {
+  ErrorComponent = null
+} = {}) {
   // Componente de fallback padrão
   const DefaultFallback = () => (
     <div className="flex items-center justify-center min-h-[200px]">
@@ -23,7 +24,7 @@ const lazy = (importComponent, {
   const DefaultErrorComponent = ({ error, retry }) => (
     <div className="p-4 text-center text-red-600 dark:text-red-400">
       <p>Ocorreu um erro ao carregar o componente.</p>
-      <button 
+      <button
         onClick={retry}
         className="mt-2 px-4 py-2 bg-red-100 dark:bg-red-900/30 rounded-md hover:bg-red-200 dark:hover:bg-red-900/50"
       >
@@ -47,15 +48,16 @@ const lazy = (importComponent, {
     }
   });
 
-  // Retorna um componente que envolve o componente lazy com Suspense e ErrorBoundary
-  return interface LazyWrapperProps {
-  // Add your prop types here
-}
+  // Interface for LazyWrapper props
+  interface LazyWrapperProps {
+    [key: string]: any; // Allow any props to be passed through
+  }
 
-function LazyWrapper(props: LazyWrapperProps) {
+  // Lazy wrapper component
+  function LazyWrapper(props: LazyWrapperProps) {
     const [retryCount, setRetryCount] = React.useState(0);
     const [error, setError] = React.useState(null);
-    
+
     const retry = React.useCallback(() => {
       setError(null);
       setRetryCount(prev => prev + 1);
@@ -67,15 +69,17 @@ function LazyWrapper(props: LazyWrapperProps) {
     return (
       <ErrorBoundary>
         <React.Suspense fallback={Fallback ? <Fallback /> : <DefaultFallback />}>
-          <LazyComponent 
+          <LazyComponent
             key={componentKey}
-            {...props} 
+            {...props}
             onError={setError}
           />
         </React.Suspense>
       </ErrorBoundary>
     );
   };
+
+  return LazyWrapper;
 };
 
 /**
@@ -103,13 +107,13 @@ lazy.preloadAll = (importFns) => {
  * @returns {React.Component} - Componente de página com carregamento preguiçoso
  */
 lazy.page = (importFn, options = {}) => {
-  const { 
+  const {
     layout: Layout = ({ children }) => <>{children}</>,
-    ...restOptions 
+    ...restOptions
   } = options;
-  
+
   const LazyPage = lazy(importFn, restOptions);
-  
+
   return function PageWithLayout(props) {
     return (
       <Layout>

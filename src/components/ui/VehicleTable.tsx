@@ -1,5 +1,4 @@
-import React, { React, { useState, useCallback, memo, useMemo } } from 'react';
-;
+import { useState, useCallback, memo, useMemo } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { MoreHorizontal, Eye, Link as LinkIcon } from 'lucide-react';
@@ -8,11 +7,38 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Link, useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Select from '@/components/ui/select';
 import { StatusBadge } from '@/components/ui/status-badge';
-import DeleteVehicleDialog from './DeleteVehicleDialog';
+
+interface Driver {
+  id: string;
+  name: string;
+  avatar?: string;
+}
+
+interface Vehicle {
+  id: string;
+  name: string;
+  plate: string;
+  driver_id?: string;
+  status?: string;
+}
+
+interface VehicleRowProps {
+  vehicle: Vehicle;
+  drivers: Driver[];
+  onSelectDriver: (vehicle: Vehicle) => void;
+}
+
+interface VehicleTableProps {
+  vehicles?: Vehicle[];
+  drivers?: Driver[];
+  onSelectVehicle?: (vehicle: Vehicle) => void;
+  onLinkDriver: (vehicleId: string, driverId: string) => void;
+}
+
 // Componente memoizado para linhas da tabela para otimizar renderizações
-const VehicleRow = memo(({ vehicle, drivers, onSelectDriver }) => {
+const VehicleRow = memo<VehicleRowProps>(({ vehicle, drivers, onSelectDriver }) => {
   const driver = drivers.find(d => d.id === vehicle.driver_id);
   const navigate = useNavigate();
 
@@ -26,8 +52,8 @@ const VehicleRow = memo(({ vehicle, drivers, onSelectDriver }) => {
       <TableCell>{vehicle.plate}</TableCell>
       <TableCell>
         {driver ? (
-          <Link 
-            to={`/app/motoristas/${driver.id}`} 
+          <Link
+            to={`/app/motoristas/${driver.id}`}
             className="flex items-center gap-2 hover:underline"
             onClick={(e) => e.stopPropagation()}
           >
@@ -42,7 +68,12 @@ const VehicleRow = memo(({ vehicle, drivers, onSelectDriver }) => {
         )}
       </TableCell>
       <TableCell>
-        <StatusBadge status={vehicle.status || 'Ativo'} />
+        <StatusBadge
+          variant={vehicle.status === 'Disponível' ? 'active' : 'inactive'}
+          showText={false}
+        >
+          {vehicle.status || 'Ativo'}
+        </StatusBadge>
       </TableCell>
       <TableCell className="text-right">
         <DropdownMenu>
@@ -70,8 +101,13 @@ const VehicleRow = memo(({ vehicle, drivers, onSelectDriver }) => {
 // Adiciona um nome de exibição para facilitar a depuração
 VehicleRow.displayName = 'VehicleRow';
 
-const VehicleTable = ({ vehicles = [], drivers = [], onSelectVehicle, onLinkDriver }) => {
-  const [selectedVehicle, setSelectedVehicle] = useState(null);
+const VehicleTable = ({
+  vehicles = [],
+  drivers = [],
+  onSelectVehicle,
+  onLinkDriver
+}: VehicleTableProps) => {
+  const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
   const [selectedDriver, setSelectedDriver] = useState('');
 
   // Memoize handlers para evitar recriação em cada render
@@ -83,12 +119,12 @@ const VehicleTable = ({ vehicles = [], drivers = [], onSelectVehicle, onLinkDriv
     }
   }, [selectedVehicle, selectedDriver, onLinkDriver]);
 
-  const handleSelectDriver = useCallback((vehicle) => {
+  const handleSelectDriver = useCallback((vehicle: Vehicle) => {
     setSelectedVehicle(vehicle);
     setSelectedDriver(vehicle.driver_id || '');
   }, []);
 
-  const handleDialogOpenChange = useCallback((open) => {
+  const handleDialogOpenChange = useCallback((open: boolean) => {
     if (!open) {
       setSelectedVehicle(null);
       setSelectedDriver('');
@@ -96,11 +132,11 @@ const VehicleTable = ({ vehicles = [], drivers = [], onSelectVehicle, onLinkDriv
   }, []);
 
   // Memoize a lista de opções de motoristas para o Select
-  const driverOptions = useMemo(() => 
+  const driverOptions = useMemo(() =>
     drivers.map(driver => (
-      <SelectItem key={driver.id} value={driver.id}>
+      <Select.SelectItem key={driver.id} value={driver.id}>
         {driver.name}
-      </SelectItem>
+      </Select.SelectItem>
     )),
     [drivers]
   );
@@ -132,11 +168,10 @@ const VehicleTable = ({ vehicles = [], drivers = [], onSelectVehicle, onLinkDriv
             </TableHeader>
             <TableBody>
               {vehicles.map((vehicle) => (
-                <VehicleRow 
-                  key={vehicle.id} 
-                  vehicle={vehicle} 
-                  drivers={drivers} 
-                  onSelectVehicle={onSelectVehicle}
+                <VehicleRow
+                  key={vehicle.id}
+                  vehicle={vehicle}
+                  drivers={drivers}
                   onSelectDriver={handleSelectDriver}
                 />
               ))}
@@ -154,26 +189,26 @@ const VehicleTable = ({ vehicles = [], drivers = [], onSelectVehicle, onLinkDriv
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <Select 
-              value={selectedDriver} 
+            <Select
+              value={selectedDriver}
               onValueChange={setSelectedDriver}
             >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione um motorista" />
-              </SelectTrigger>
-              <SelectContent>
+              <Select.Trigger>
+                <Select.Value placeholder="Selecione um motorista" />
+              </Select.Trigger>
+              <Select.Content>
                 {driverOptions}
-              </SelectContent>
+              </Select.Content>
             </Select>
             <div className="flex justify-end gap-2">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => setSelectedVehicle(null)}
               >
                 Cancelar
               </Button>
-              <Button 
-                onClick={handleLinkDriver} 
+              <Button
+                onClick={handleLinkDriver}
                 disabled={!selectedDriver}
               >
                 Salvar
@@ -184,7 +219,7 @@ const VehicleTable = ({ vehicles = [], drivers = [], onSelectVehicle, onLinkDriv
       </Dialog>
 
       {selectedVehicle && (
-        <DeleteVehicleDialog 
+        <DeleteVehicleDialog
           vehicle={selectedVehicle}
           onClose={() => setSelectedVehicle(null)}
         />

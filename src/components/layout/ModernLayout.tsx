@@ -79,7 +79,6 @@ const ModernLayout = ({ children }: { children: ReactNode }) => {
           {/* Header */}
           <ModernHeader 
             toggleSidebar={toggleSidebar}
-            className="sticky top-0 z-30"
           />
           
           {/* Page Content */}

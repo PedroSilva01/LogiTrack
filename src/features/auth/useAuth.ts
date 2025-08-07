@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { createContext, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/customSupabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 
 // Type definitions
@@ -34,7 +34,7 @@ type SignUpData = {
   [key: string]: any;
 };
 
-type AuthContextType = {
+export type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
@@ -71,7 +71,7 @@ export const AuthContextProvider = AuthContext.Provider;
  * Custom hook for handling authentication logic
  * @returns AuthContextType - The authentication context with user data and methods
  */
-function useAuth(): AuthContextType {
+export function useAuth(): AuthContextType {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { toast } = useToast();

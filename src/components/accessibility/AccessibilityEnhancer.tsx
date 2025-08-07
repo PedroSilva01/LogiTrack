@@ -1,4 +1,4 @@
-import { ReactNode  } from 'react';
+import React, { type ReactNode } from 'react';
 import { Helmet } from 'react-helmet-async';
 interface MainContentProps {
   id?: string;
@@ -56,9 +56,9 @@ const defaultAccessibility: AccessibilityState = {
   fontSize: 16,
   contrast: 'normal',
   reduceMotion: false,
-  setFontSize: () => {},
-  setContrast: () => {},
-  setReduceMotion: () => {},
+  setFontSize: () => { },
+  setContrast: () => { },
+  setReduceMotion: () => { },
 };
 
 export const AccessibilityContext = React.createContext<AccessibilityState>(defaultAccessibility);

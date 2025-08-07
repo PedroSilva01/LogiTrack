@@ -3,9 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { signInWithEmail } from '@/lib/supabase';
+import { signInWithEmail } from '@/lib/customSupabaseClient';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
@@ -21,7 +21,7 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
   const {
     register,
     handleSubmit,
@@ -67,6 +67,7 @@ export function LoginPage() {
                 id="email"
                 type="email"
                 placeholder="seu@email.com"
+                autoComplete="username"
                 {...register('email')}
                 error={errors.email?.message}
                 disabled={isLoading}
@@ -86,6 +87,7 @@ export function LoginPage() {
                 id="password"
                 type="password"
                 placeholder="•••••••"
+                autoComplete="current-password"
                 {...register('password')}
                 error={errors.password?.message}
                 disabled={isLoading}

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '../../lib/customSupabaseClient';
 import type { User } from '@supabase/supabase-js';
 type AuthContextType = {
   user: User | null;
@@ -15,7 +15,7 @@ const AuthContext = React.createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
-  
+
   const { data: user, isLoading } = useQuery({
     queryKey: ['user'],
     queryFn: async () => {

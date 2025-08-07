@@ -1,4 +1,4 @@
-import { React, useState, useEffect  } from 'react';
+import { React, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -9,13 +9,14 @@ import { useAuth } from '@/contexts/useAuth';
 import { useData } from '@/contexts/DataContext';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Select from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import DocumentUploader from '@/components/vehicle/DocumentUploader';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, Trash2 } from 'lucide-react';
+
 // Schema for validation - consistent with AddVehicle
 const plateSchema = z.object({
   id: z.string().optional(), // Keep track of existing plates
@@ -31,8 +32,8 @@ const vehicleSchema = z.object({
   capacity: z.number().min(1, 'A capacidade deve ser maior que 0'),
   base: z.string().min(1, 'A base é obrigatória'),
   driver_id: z.string().optional(),
-  average_cost_per_km: z.number().min(0, 'O custo deve ser positivo').optional().or(z.literal('')), 
-  average_consumption: z.number().min(0, 'O consumo deve ser positivo').optional().or(z.literal('')), 
+  average_cost_per_km: z.number().min(0, 'O custo deve ser positivo').optional().or(z.literal('')),
+  average_consumption: z.number().min(0, 'O consumo deve ser positivo').optional().or(z.literal('')),
 });
 
 const EditVehicle = () => {
@@ -160,18 +161,18 @@ const EditVehicle = () => {
           if (newPlateError) throw new Error(`Erro ao adicionar nova placa: ${newPlateError.message}`);
           plateId = newPlateData.id;
         }
-        
+
         // 3. Handle document uploads for the plate
         const documentsToUpload = plate.documents || [];
         if (documentsToUpload.length > 0) {
-            for (const file of documentsToUpload) {
-                const filePath = `${user.id}/${vehicleId}/${plateId}/${file.name}`;
-                await supabase.storage.from('vehicle_documents').upload(filePath, file);
-                await supabase.from('documents').insert({
-                    vehicle_id: vehicleId, plate_id: plateId, user_id: user.id,
-                    document_type: 'Veículo', file_name: file.name, file_path: filePath, status: 'Válido'
-                });
-            }
+          for (const file of documentsToUpload) {
+            const filePath = `${user.id}/${vehicleId}/${plateId}/${file.name}`;
+            await supabase.storage.from('vehicle_documents').upload(filePath, file);
+            await supabase.from('documents').insert({
+              vehicle_id: vehicleId, plate_id: plateId, user_id: user.id,
+              document_type: 'Veículo', file_name: file.name, file_path: filePath, status: 'Válido'
+            });
+          }
         }
       }
 
@@ -192,6 +193,27 @@ const EditVehicle = () => {
       </PageWrapper>
     );
   }
+
+  // Opções para os selects
+  const vehicleTypeOptions = [
+    { value: 'Caminhão', label: 'Caminhão' },
+    { value: 'Caminhonete', label: 'Caminhonete' },
+    { value: 'Carro', label: 'Carro' },
+    { value: 'Van', label: 'Van' }
+  ];
+
+  const baseOptions = [
+    { value: 'Base Teresina', label: 'Base Teresina' },
+    { value: 'Base São Luis', label: 'Base São Luis' },
+    { value: 'Base Açailândia', label: 'Base Açailândia' },
+    { value: 'Base Suape', label: 'Base Suape' },
+    { value: 'Base Fortaleza', label: 'Base Fortaleza' }
+  ];
+
+  const driverOptions = [
+    { value: 'unassigned', label: 'Nenhum' },
+    ...(driversLoading ? [] : drivers.map(d => ({ value: d.id, label: d.name })))
+  ];
 
   return (
     <PageWrapper>
@@ -255,17 +277,157 @@ const EditVehicle = () => {
               </div>
 
               {/* Other Vehicle Fields */}
-              <FormField control={form.control} name="model" render={({ field }) => (<FormItem><FormLabel>Modelo</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="year" render={({ field }) => (<FormItem><FormLabel>Ano</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="type" render={({ field }) => (<FormItem><FormLabel>Tipo</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione o tipo" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Caminhão">Caminhão</SelectItem><SelectItem value="Caminhonete">Caminhonete</SelectItem><SelectItem value="Carro">Carro</SelectItem><SelectItem value="Van">Van</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="capacity" render={({ field }) => (<FormItem><FormLabel>Capacidade (kg)</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="base" render={({ field }) => (<FormItem><FormLabel>Base</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione a base" /></SelectTrigger></FormControl><SelectContent><SelectItem value="Base Teresina">Base Teresina</SelectItem><SelectItem value="Base São Luis">Base São Luis</SelectItem><SelectItem value="Base Açailândia">Base Açailândia</SelectItem><SelectItem value="Base Suape">Base Suape</SelectItem><SelectItem value="Base Fortaleza">Base Fortaleza</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="driver_id" render={({ field }) => (<FormItem><FormLabel>Motorista</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Selecione um motorista" /></SelectTrigger></FormControl><SelectContent><SelectItem value="unassigned">Nenhum</SelectItem>{driversLoading ? <p>Carregando...</p> : drivers.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}</SelectContent></Select><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="average_cost_per_km" render={({ field }) => (<FormItem><FormLabel>Custo Médio por KM (Opcional)</FormLabel><FormControl><Input type="number" step="0.01" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="average_consumption" render={({ field }) => (<FormItem><FormLabel>Consumo Médio (km/l) (Opcional)</FormLabel><FormControl><Input type="number" step="0.01" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />
+              <FormField
+                control={form.control}
+                name="model"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Modelo</FormLabel>
+                    <FormControl>
+                      <Input {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="year"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ano</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        value={field.value || ''}
+                        onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tipo</FormLabel>
+                    <Select
+                      id="type"
+                      name="type"
+                      value={field.value}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      options={vehicleTypeOptions}
+                      placeholder="Selecione o tipo"
+                      className="w-full"
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="capacity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Capacidade (kg)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        value={field.value || ''}
+                        onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="base"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Base</FormLabel>
+                    <Select
+                      id="base"
+                      name="base"
+                      value={field.value}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      options={baseOptions}
+                      placeholder="Selecione a base"
+                      className="w-full"
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="driver_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Motorista</FormLabel>
+                    <Select
+                      id="driver_id"
+                      name="driver_id"
+                      value={field.value || ''}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      options={driverOptions}
+                      placeholder="Selecione um motorista"
+                      className="w-full"
+                      disabled={driversLoading}
+                    />
+                    {driversLoading && <p className="text-sm text-muted-foreground">Carregando motoristas...</p>}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="average_cost_per_km"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Custo Médio por KM (Opcional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={field.value || ''}
+                        onChange={e => field.onChange(parseFloat(e.target.value) || '')}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="average_consumption"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Consumo Médio (km/l) (Opcional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={field.value || ''}
+                        onChange={e => field.onChange(parseFloat(e.target.value) || '')}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </CardContent>
           </Card>
-
         </form>
       </Form>
     </PageWrapper>

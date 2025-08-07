@@ -1,5 +1,4 @@
-import React, { React, { useState, useEffect, useMemo, useCallback, lazy, Suspense } } from 'react';
-;
+import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Trophy } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -26,7 +25,7 @@ const LoadingFallback = () => (
 
 const CustomTooltip = ({ active, payload, label, currentKpi }) => {
     if (!active || !payload || !payload.length) return null;
-    
+
     return (
         <div className="bg-card p-2 border rounded-md shadow-lg">
             <p className="font-bold">{label}</p>
@@ -43,15 +42,15 @@ const DriverBenchmark = ({ drivers = [] }) => {
         setIsClient(true);
     }, []);
 
-    const currentKpi = useMemo(() => 
+    const currentKpi = useMemo(() =>
         kpiOptions.find(k => k.value === selectedKpi) || kpiOptions[0],
         [selectedKpi]
     );
-    
+
     // Processar os dados dos motoristas para o benchmark
     const processedDrivers = useMemo(() => {
         if (!Array.isArray(drivers) || !drivers.length) return [];
-        
+
         return drivers.slice(0, 50).map(driver => ({
             id: driver.id,
             name: driver.name || 'Motorista sem nome',
@@ -60,29 +59,29 @@ const DriverBenchmark = ({ drivers = [] }) => {
             tripsPerMonth: 0 // Valor padrão, você pode ajustar conforme necessário
         }));
     }, [drivers]);
-    
+
     const sortedData = useMemo(() => {
         if (!processedDrivers.length) return [];
-        
-        return [...processedDrivers].sort((a, b) => 
-            currentKpi.higherIsBetter ? 
-            (b[selectedKpi] || 0) - (a[selectedKpi] || 0) : 
-            (a[selectedKpi] || 0) - (b[selectedKpi] || 0)
+
+        return [...processedDrivers].sort((a, b) =>
+            currentKpi.higherIsBetter ?
+                (b[selectedKpi] || 0) - (a[selectedKpi] || 0) :
+                (a[selectedKpi] || 0) - (b[selectedKpi] || 0)
         ).slice(0, 10); // Limita a 10 itens para melhor performance
     }, [processedDrivers, currentKpi, selectedKpi]);
 
-    const colors = useMemo(() => 
+    const colors = useMemo(() =>
         ['#16a34a', '#22c55e', '#84cc16', '#facc15', '#fb923c', '#f97316'],
         []
     );
 
     const barHeight = 35;
     const chartHeight = Math.min(sortedData.length * barHeight, 400); // Altura máxima de 400px
-    
+
     const handleKpiChange = useCallback((value) => {
         setSelectedKpi(value);
     }, []);
-    
+
     if (!isClient) {
         return <LoadingFallback />;
     }
@@ -125,33 +124,33 @@ const DriverBenchmark = ({ drivers = [] }) => {
                                     margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
                                 >
                                     <LazyXAxis type="number" hide />
-                                    <LazyYAxis 
-                                        dataKey="name" 
-                                        type="category" 
+                                    <LazyYAxis
+                                        dataKey="name"
+                                        type="category"
                                         width={150}
                                         tick={{ fontSize: 12 }}
                                         tickLine={false}
                                     />
-                                    <LazyTooltip 
+                                    <LazyTooltip
                                         content={({ active, payload, label }) => (
-                                            <CustomTooltip 
-                                                active={active} 
-                                                payload={payload} 
+                                            <CustomTooltip
+                                                active={active}
+                                                payload={payload}
                                                 label={label}
                                                 currentKpi={currentKpi}
                                             />
-                                        )} 
+                                        )}
                                     />
-                                    <LazyBar 
-                                        dataKey={selectedKpi} 
+                                    <LazyBar
+                                        dataKey={selectedKpi}
                                         radius={[0, 4, 4, 0]}
                                         barSize={20}
                                         isAnimationActive={false}
                                     >
                                         {sortedData.map((entry, index) => (
-                                            <LazyCell 
-                                                key={`cell-${entry.id || index}`} 
-                                                fill={colors[index % colors.length]} 
+                                            <LazyCell
+                                                key={`cell-${entry.id || index}`}
+                                                fill={colors[index % colors.length]}
                                             />
                                         ))}
                                     </LazyBar>

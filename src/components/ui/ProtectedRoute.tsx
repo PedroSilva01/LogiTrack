@@ -1,4 +1,4 @@
-import { useMemo  } from 'react';
+import React, { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
@@ -46,10 +46,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRoles
   if (!user) {
     // Store the intended URL to redirect back after login
     const redirectTo = new URLSearchParams(location.search).get('redirectTo') || location.pathname;
-    const loginPath = redirectTo === ROUTES.LOGIN 
-      ? ROUTES.LOGIN 
+    const loginPath = redirectTo === ROUTES.LOGIN
+      ? ROUTES.LOGIN
       : `${ROUTES.LOGIN}?redirectTo=${encodeURIComponent(redirectTo)}`;
-    
+
     return <Navigate to={loginPath} replace state={{ from: location }} />;
   }
 

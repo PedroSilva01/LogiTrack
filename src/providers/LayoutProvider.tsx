@@ -1,5 +1,4 @@
-import React, { React, { useMemo } } from 'react';
-;
+import { useMemo } from 'react';
 import PropTypes from 'prop-types';
 import { useLayout } from '@/hooks/useLayout';
 import LayoutContext from '@/contexts/LayoutContext';

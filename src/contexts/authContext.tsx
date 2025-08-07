@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { supabase } from '../lib/customSupabaseClient';
+
 type AuthContextType = {
   user: User | null;
   session: Session | null;
@@ -13,7 +14,7 @@ type AuthContextType = {
 };
 
 // Create the context with a default value
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Simple debug function
 const debug = (message: string, ...args: any[]) => {
@@ -121,5 +122,3 @@ export const useAuth = () => {
   }
   return context;
 };
-
-export default AuthContext;

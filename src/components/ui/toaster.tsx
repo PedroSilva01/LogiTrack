@@ -1,6 +1,6 @@
 import { Toast, ToastTitle, ToastDescription } from "./toast-new"
-import { useToast } from "./use-toast-new"
-import type { ToasterToast } from "./use-toast-new"
+import { useToast } from "./use-toast"
+import type { ToasterToast } from "./use-toast"
 export function Toaster() {
   const { toasts } = useToast()
 

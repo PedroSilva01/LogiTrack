@@ -1,5 +1,4 @@
-import React, { React, { useState, useCallback, memo } } from 'react';
-;
+import { useState, useCallback, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 const FaqItem = memo(function FaqItem({ faq, index, isOpen, onToggle }) {

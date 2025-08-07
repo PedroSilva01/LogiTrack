@@ -1,5 +1,4 @@
-import React, { React, { useEffect } } from 'react';
-;
+import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ROUTES } from '@/config/routes';
 import useLinkPrefetching from '@/hooks/useLinkPrefetching';
@@ -11,7 +10,7 @@ import useLinkPrefetching from '@/hooks/useLinkPrefetching';
  */
 export const ResourceManager = () => {
   const location = useLocation();
-  
+
   // Ativa o pré-carregamento de links
   useLinkPrefetching();
 
@@ -52,7 +51,7 @@ export const ResourceManager = () => {
       document.querySelectorAll('link[rel="preconnect"]').forEach(link => {
         document.head.removeChild(link);
       });
-      
+
       // Limpar pré-carregamentos
       document.querySelectorAll('link[rel="preload"]').forEach(link => {
         document.head.removeChild(link);
@@ -67,7 +66,7 @@ export const ResourceManager = () => {
       const routeDependencies = {
         [ROUTES.DASHBOARD]: [
           () => import('@/pages/DashboardPage'),
-          () => import('@/components/dashboard/StatsCard'),
+          () => import('@/components/layout/StatsCard'),
         ],
         [ROUTES.OPERATIONS]: [
           () => import('@/pages/Operations'),
@@ -76,7 +75,7 @@ export const ResourceManager = () => {
       };
 
       const routesToPrefetch = routeDependencies[location.pathname] || [];
-      
+
       // Pré-carrega os módulos em segundo plano
       routesToPrefetch.forEach(async (importFn) => {
         try {

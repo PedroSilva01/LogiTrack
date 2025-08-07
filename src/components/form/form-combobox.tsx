@@ -18,14 +18,15 @@ import {
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-interface FormComboboxOption {
+
+export interface FormComboboxOption {
   value: string;
   label: string;
   disabled?: boolean;
   [key: string]: any;
 }
 
-interface FormComboboxProps {
+export interface FormComboboxProps {
   name: string;
   label?: string;
   labelClassName?: string;
@@ -64,7 +65,7 @@ export function FormCombobox({
 }: FormComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
-  
+
   const {
     control,
     formState: { errors },
@@ -79,7 +80,7 @@ export function FormCombobox({
 
   const filteredOptions = React.useMemo(() => {
     if (!searchQuery) return options;
-    
+
     const query = searchQuery.toLowerCase();
     return options.filter(
       (option) =>
@@ -186,7 +187,7 @@ export function FormCombobox({
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-full p-0" align="start">
-                <Command 
+                <Command
                   shouldFilter={false}
                   className="w-full"
                 >

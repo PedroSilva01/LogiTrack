@@ -1,5 +1,6 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import type { Location } from 'history';
 import { ROUTES } from '@/config/routes';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
@@ -100,7 +101,7 @@ const SECONDARY_NAV_ITEMS = [
     href: ROUTES.HOME,
     icon: 'LogOut',
     label: 'Sair',
-    onClick: (e) => {
+    onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
       e.preventDefault();
       // Lógica de logout aqui
       window.location.href = ROUTES.HOME;
@@ -108,7 +109,12 @@ const SECONDARY_NAV_ITEMS = [
   }
 ].filter(Boolean);
 
-const ModernSidebar = ({ collapsed = false, onClose }) => {
+interface ModernSidebarProps {
+  collapsed?: boolean;
+  onClose?: () => void;
+}
+
+const ModernSidebar = ({ collapsed = false, onClose }: ModernSidebarProps) => {
   const location = useLocation();
   const { user } = useAuth();
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
@@ -129,7 +135,7 @@ const ModernSidebar = ({ collapsed = false, onClose }) => {
 
   // Fechar o menu ao clicar fora (apenas mobile)
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (isMobile && sidebarRef.current && !sidebarRef.current.contains(event.target)) {
         onClose?.();
       }
@@ -142,20 +148,30 @@ const ModernSidebar = ({ collapsed = false, onClose }) => {
   }, [isMobile, onClose]);
 
   // Renderizar ícone com fallback
-  const renderIcon = (iconName, className = '') => {
+  const renderIcon = (iconName: keyof typeof ICONS, className = '') => {
     const IconComponent = ICONS[iconName] || HelpCircle;
     return <IconComponent className={cn('h-5 w-5', className)} />;
   };
 
   // Estilo ativo para links
-  const isActive = (path) => {
+  const isActive = (path: string) => {
     return location.pathname === path ||
-      (path !== ROUTES.HOME && location.pathname.startsWith(path));
+      (path !== ROUTES.HOME && location.pathname.startsWith(path)) ||
+      (path === ROUTES.CREATE_TRIP && location.pathname.includes('trips/create'));
   };
 
   // Renderizar item de navegação
-  const renderNavItem = (item, index) => {
-    const { href, icon, label, badge, variant, onClick } = item;
+  interface NavItem {
+    href: string;
+    icon: keyof typeof ICONS;
+    label: string;
+    badge?: number | null;
+    variant?: string;
+    onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  }
+
+  const renderNavItem = (item: NavItem, index: number) => {
+    const { href, icon, label, badge, variant, onClick } = item as NavItem;
     const active = isActive(href);
 
     return (

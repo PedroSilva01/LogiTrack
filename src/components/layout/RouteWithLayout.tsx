@@ -1,6 +1,7 @@
-import { type ReactNode } from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import { Outlet } from 'react-router-dom';
+
 /**
  * RouteWithLayout Component
  * 
@@ -13,12 +14,18 @@ import { Outlet } from 'react-router-dom';
  * @param {Array} [props.roles] - Required user roles to access the route
  * @returns {React.ReactNode} The rendered route with layout
  */
+interface RouteWithLayoutProps {
+  layout: React.ComponentType<any>;
+  protected?: boolean;
+  roles?: string[];
+}
+
 const RouteWithLayout = ({
   layout: Layout,
   protected: isProtected = false,
   roles = [],
   ...rest
-}) => {
+}: RouteWithLayoutProps) => {
   // If the route is protected, we'll handle that in the ProtectedRoute component
   // Otherwise, we'll just render the layout with the content
   const content = <Layout><Outlet /></Layout>;

@@ -1,4 +1,4 @@
-import { React, useState, useEffect  } from 'react';
+import { useState, useEffect } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
@@ -41,14 +41,14 @@ const DocumentTable = ({ documents, vehicles, drivers, onEdit, onDelete }) => {
     today.setHours(0, 0, 0, 0);
     const diffTime = expiry - today;
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
+
     const sla = slaSettings.find(s => s.document_type === doc.type)?.days || 30;
 
     if (diffDays < 0) return { label: 'Vencido', variant: 'destructive' };
     if (diffDays <= sla) return { label: 'Vence em breve', variant: 'warning' };
     return { label: 'OK', variant: 'outline' };
   };
-  
+
   const handleAction = () => {
     toast({
       title: "Funcionalidade em desenvolvimento",
@@ -108,12 +108,12 @@ const DocumentTable = ({ documents, vehicles, drivers, onEdit, onDelete }) => {
                 const driver = drivers.find(d => d.id === doc.driver_id);
                 const status = getStatus(doc);
                 const isDriverDoc = ['CNH', 'MOPP', 'ASO', 'NR 20', 'NR 35'].includes(doc.type);
-                
+
                 return (
                   <TableRow key={doc.id}>
                     <TableCell className="font-medium">{doc.type}</TableCell>
                     <TableCell>
-                      {isDriverDoc ? 
+                      {isDriverDoc ?
                         (driver ? <Link to={`/app/motoristas/${driver.id}`} className="hover:underline text-primary">{driver.name}</Link> : 'N/A') :
                         (vehicle ? `${vehicle.name} (${vehicle.plate})` : 'N/A')
                       }
@@ -124,7 +124,7 @@ const DocumentTable = ({ documents, vehicles, drivers, onEdit, onDelete }) => {
                     </TableCell>
                     <TableCell className="text-center">
                       <Button variant="ghost" size="icon" onClick={() => handleGovCheck(doc)}>
-                        <ShieldCheck className="h-5 w-5 text-gray-400 hover:text-primary transition-colors"/>
+                        <ShieldCheck className="h-5 w-5 text-gray-400 hover:text-primary transition-colors" />
                       </Button>
                     </TableCell>
                     <TableCell className="text-right">
@@ -136,9 +136,9 @@ const DocumentTable = ({ documents, vehicles, drivers, onEdit, onDelete }) => {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => onEdit(doc)}><Edit className="mr-2 h-4 w-4"/>Editar</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => window.open(doc.file_url, '_blank')}><Download className="mr-2 h-4 w-4"/>Baixar</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => setDocumentToDelete(doc)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4"/>Deletar</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => onEdit(doc)}><Edit className="mr-2 h-4 w-4" />Editar</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => window.open(doc.file_url, '_blank')}><Download className="mr-2 h-4 w-4" />Baixar</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setDocumentToDelete(doc)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" />Deletar</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -161,19 +161,19 @@ const DocumentTable = ({ documents, vehicles, drivers, onEdit, onDelete }) => {
           <DialogHeader>
             <DialogTitle>Deletar Documento</DialogTitle>
             <DialogDescription>
-              Tem certeza que deseja deletar o documento {documentToDelete?.type}? 
+              Tem certeza que deseja deletar o documento {documentToDelete?.type}?
               Esta ação não pode ser desfeita.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               onClick={() => setDocumentToDelete(null)}
             >
               Cancelar
             </Button>
-            <Button 
-              variant="destructive" 
+            <Button
+              variant="destructive"
               onClick={handleDeleteDocument}
             >
               Deletar

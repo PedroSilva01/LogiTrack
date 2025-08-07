@@ -1,10 +1,10 @@
-import React, { React, { useState } } from 'react';
+import { useState } from 'react';
 ;
 import { Link } from 'react-router-dom';
 import { useToast } from '@/components/ui/use-toast';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Bot, CheckCircle } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
@@ -73,7 +73,7 @@ const SignUpPage = () => {
       </Helmet>
       <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-background to-secondary p-4">
         <div className="w-full max-w-md">
-           <div className="text-center mb-6">
+          <div className="text-center mb-6">
             <Link to="/" className="inline-flex items-center gap-2 font-bold text-2xl">
               <Bot className="h-8 w-8 text-primary" />
               LogiTrack
@@ -86,40 +86,40 @@ const SignUpPage = () => {
             </CardHeader>
             <form onSubmit={handleSignUp}>
               <CardContent className="space-y-4">
-                 <div className="space-y-2">
+                <div className="space-y-2">
                   <Label htmlFor="fullName">Nome Completo</Label>
-                  <Input 
-                    id="fullName" 
-                    type="text" 
+                  <Input
+                    id="fullName"
+                    type="text"
                     autoComplete="name"
-                    placeholder="Seu nome" 
-                    required 
-                    value={fullName} 
-                    onChange={(e) => setFullName(e.target.value)} 
+                    placeholder="Seu nome"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
-                  <Input 
-                    id="email" 
-                    type="email" 
+                  <Input
+                    id="email"
+                    type="email"
                     autoComplete="email"
-                    placeholder="seu@email.com" 
-                    required 
-                    value={email} 
-                    onChange={(e) => setEmail(e.target.value)} 
+                    placeholder="seu@email.com"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">Senha</Label>
-                  <Input 
-                    id="password" 
-                    type="password" 
+                  <Input
+                    id="password"
+                    type="password"
                     autoComplete="new-password"
-                    placeholder="Mínimo de 6 caracteres" 
-                    required 
-                    value={password} 
-                    onChange={(e) => setPassword(e.target.value)} 
+                    placeholder="Mínimo de 6 caracteres"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
               </CardContent>
@@ -127,7 +127,7 @@ const SignUpPage = () => {
                 <Button className="w-full" type="submit" disabled={loading}>
                   {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Criar conta'}
                 </Button>
-                 <p className="text-sm text-center text-muted-foreground">
+                <p className="text-sm text-center text-muted-foreground">
                   Já tem uma conta?{' '}
                   <Link to="/login" className="font-semibold text-primary hover:underline">
                     Entrar

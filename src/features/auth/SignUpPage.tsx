@@ -3,9 +3,9 @@ import { useNavigate, Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { signUpWithEmail } from '@/lib/supabase';
+import { signUpWithEmail } from '@/lib/customSupabaseClient';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
@@ -30,7 +30,7 @@ export function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
   const {
     register,
     handleSubmit,
@@ -43,15 +43,15 @@ export function SignUpPage() {
     try {
       setIsLoading(true);
       await signUpWithEmail(data.email, data.password);
-      
+
       // Here you would typically create a user profile in your database
       // await createUserProfile({ email: data.email, name: data.name });
-      
+
       toast({
         title: 'Conta criada com sucesso!',
         description: 'Verifique seu e-mail para confirmar sua conta.',
       });
-      
+
       navigate('/login');
     } catch (error) {
       toast({

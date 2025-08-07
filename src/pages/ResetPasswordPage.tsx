@@ -1,4 +1,4 @@
-import React, { React, { useState, useEffect } } from 'react';
+import { useState, useEffect } from 'react';
 ;
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
@@ -26,7 +26,7 @@ function ResetPasswordPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (password !== confirmPassword) {
       setMessage({
         text: 'As senhas não coincidem',
@@ -46,19 +46,19 @@ function ResetPasswordPage() {
     try {
       setIsLoading(true);
       const { error } = await updateUserPassword(password, accessToken, refreshToken);
-      
+
       if (error) throw error;
-      
+
       setMessage({
         text: 'Senha redefinida com sucesso! Redirecionando...',
         isError: false
       });
-      
+
       // Redirect to login after 3 seconds
       setTimeout(() => {
         navigate('/login');
       }, 3000);
-      
+
     } catch (error) {
       setMessage({
         text: error.message || 'Ocorreu um erro ao redefinir sua senha',

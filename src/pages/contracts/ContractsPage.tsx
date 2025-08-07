@@ -1,8 +1,8 @@
-import { React, useState, useEffect, useMemo, useCallback, useRef  } from 'react';
+import { React, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Input from '@/components/ui/input';
+import Select from '@/components/ui/select';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -21,31 +21,31 @@ const getDaysUntilExpiration = (endDate) => {
 };
 
 // Componente de linha da tabela otimizado com React.memo
-const ContractRow = React.memo(({ 
-  contract, 
-  onEdit, 
-  onDelete, 
-  onView 
+const ContractRow = React.memo(({
+  contract,
+  onEdit,
+  onDelete,
+  onView
 }) => {
   // Desestruturação para evitar acessos repetidos
   const { id, end_date, status, contract_number, name, client, sla_days, penalty_enabled } = contract;
-  
+
   // Otimização: Usar useMemo para evitar recálculos desnecessários
   const { daysUntilExpiration, statusColor } = useMemo(() => {
     const days = getDaysUntilExpiration(end_date);
     let color = 'gray';
-    
+
     if (status === 'active') {
       color = days <= 7 ? 'yellow' : 'green';
     } else if (status === 'expired') {
       color = 'red';
     }
-    
+
     return { daysUntilExpiration: days, statusColor: color };
   }, [end_date, status]);
 
   return (
-    <TableRow 
+    <TableRow
       className={cn(
         "group cursor-pointer transition-colors hover:bg-muted/20 border-border/30",
         "dark:hover:bg-surface-2/60 dark:border-border/30 dark:even:bg-surface-1/30",
@@ -81,21 +81,20 @@ const ContractRow = React.memo(({
         )}
       </TableCell>
       <TableCell>
-        <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-          statusColor === 'green' ? 'bg-green-500/10 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
-          statusColor === 'yellow' ? 'bg-amber-500/10 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' :
-          statusColor === 'red' ? 'bg-rose-500/10 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300' :
-          'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'
-        } high-contrast:border high-contrast:border-black high-contrast:bg-white`}>
-          {status === 'active' ? 'Ativo' : 
-           status === 'inactive' ? 'Inativo' : 'Expirado'}
+        <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors ${statusColor === 'green' ? 'bg-green-500/10 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+            statusColor === 'yellow' ? 'bg-amber-500/10 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' :
+              statusColor === 'red' ? 'bg-rose-500/10 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300' :
+                'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300'
+          } high-contrast:border high-contrast:border-black high-contrast:bg-white`}>
+          {status === 'active' ? 'Ativo' :
+            status === 'inactive' ? 'Inativo' : 'Expirado'}
         </span>
       </TableCell>
       <TableCell className="text-right">
         <div className="flex items-center justify-end space-x-2">
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className="h-8 w-8 text-muted-foreground hover:text-primary"
             onClick={(e) => {
               e.stopPropagation();
@@ -105,9 +104,9 @@ const ContractRow = React.memo(({
             <Edit className="h-4 w-4" />
             <span className="sr-only">Editar</span>
           </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            variant="ghost"
+            size="icon"
             className="h-8 w-8 text-muted-foreground hover:text-destructive"
             onClick={(e) => {
               e.stopPropagation();
@@ -140,7 +139,7 @@ const ContractsPage = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
-  
+
   // Refs para controle de estado assíncrono
   const observerTarget = useRef(null);
   const loadingRef = useRef(false);
@@ -152,24 +151,24 @@ const ContractsPage = () => {
   // Função para buscar os contratos
   const fetchContracts = useCallback(async (isLoadMore = false) => {
     if ((loadingRef.current && isLoadMore) || !hasMoreRef.current) return;
-    
+
     loadingRef.current = true;
     setLoading(!isLoadMore);
-    
+
     // Cancela a requisição anterior se existir
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
-    
+
     const controller = new AbortController();
     abortControllerRef.current = controller;
-    
+
     // Timeout para a requisição
     let timeoutId;
-    
+
     // Verifica se o componente ainda está montado
     let isMounted = true;
-    
+
     const cleanup = () => {
       clearTimeout(timeoutId);
       if (abortControllerRef.current === controller) {
@@ -180,7 +179,7 @@ const ContractsPage = () => {
         setLoading(false);
       }
     };
-    
+
     try {
       timeoutId = setTimeout(() => {
         if (isMounted) {
@@ -190,14 +189,14 @@ const ContractsPage = () => {
       const currentPage = isLoadMore ? pageRef.current + 1 : 1;
       const from = (currentPage - 1) * itemsPerPage;
       const to = from + itemsPerPage - 1;
-      
+
       let query = supabase
         .from('contracts')
-        .select(`*, client:clients(*), service:services(*)`, { 
+        .select(`*, client:clients(*), service:services(*)`, {
           count: 'exact',
           head: false
         });
-      
+
       // Aplica ordenação
       if (sortBy === 'recent') {
         query = query.order('created_at', { ascending: false });
@@ -210,28 +209,28 @@ const ContractsPage = () => {
       } else if (sortBy === 'end-date') {
         query = query.order('end_date', { ascending: true });
       }
-      
+
       // Aplica paginação
       query = query.range(from, to);
-      
+
       const { data, error, count } = await query;
-      
+
       if (error) throw error;
-      
+
       setContracts(prev => {
         const newData = isLoadMore ? [...prev, ...(data || [])] : (data || []);
         const hasMoreData = data && data.length === itemsPerPage;
         hasMoreRef.current = hasMoreData;
         return newData;
       });
-      
+
       // Atualiza a página atual
       if (isLoadMore && hasMoreRef.current) {
         pageRef.current = currentPage;
       } else if (!isLoadMore) {
         pageRef.current = 1;
       }
-      
+
       setError(null);
     } catch (error) {
       if (error.name !== 'AbortError' && isMounted) {
@@ -241,7 +240,7 @@ const ContractsPage = () => {
     } finally {
       cleanup();
     }
-    
+
     return () => {
       isMounted = false;
       cleanup();
@@ -253,10 +252,10 @@ const ContractsPage = () => {
     // Reseta os estados de paginação
     pageRef.current = 1;
     hasMoreRef.current = true;
-    
+
     // Busca os contratos
     fetchContracts(false);
-    
+
     // Limpeza ao desmontar o componente
     return () => {
       if (abortControllerRef.current) {
@@ -280,12 +279,12 @@ const ContractsPage = () => {
     if (typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(handleIntersect, { threshold: 0.1 });
       target = observerTarget.current;
-      
+
       if (target) {
         observer.observe(target);
       }
     }
-    
+
     return () => {
       isMounted = false;
       if (observer && target) {
@@ -299,17 +298,17 @@ const ContractsPage = () => {
   const filteredContracts = useMemo(() => {
     return contracts.filter(contract => {
       // Filtro por termo de busca
-      const matchesSearch = !searchTerm || 
+      const matchesSearch = !searchTerm ||
         contract.contract_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         contract.client?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         contract.service?.name?.toLowerCase().includes(searchTerm.toLowerCase());
-      
+
       // Filtro por status
-      const matchesStatus = statusFilter === 'all' || 
+      const matchesStatus = statusFilter === 'all' ||
         (statusFilter === 'active' && contract.status === 'active') ||
         (statusFilter === 'inactive' && contract.status === 'inactive') ||
         (statusFilter === 'expired' && contract.status === 'expired');
-      
+
       return matchesSearch && matchesStatus;
     });
   }, [contracts, searchTerm, statusFilter]);
@@ -358,18 +357,18 @@ const ContractsPage = () => {
   // Função para confirmar a exclusão de um contrato
   const handleConfirmDelete = useCallback(async () => {
     if (!selectedContract) return;
-    
+
     setIsDeleting(true);
     setDeleteError(null);
-    
+
     try {
       const { error } = await supabase
         .from('contracts')
         .delete()
         .eq('id', selectedContract.id);
-      
+
       if (error) throw error;
-      
+
       // Atualiza a lista de contratos após a exclusão
       setContracts(prev => prev.filter(contract => contract.id !== selectedContract.id));
       handleCloseDeleteDialog();
@@ -395,7 +394,7 @@ const ContractsPage = () => {
         </TableRow>
       );
     }
-    
+
     if (error) {
       return (
         <TableRow>
@@ -403,9 +402,9 @@ const ContractsPage = () => {
             <div className="flex flex-col items-center justify-center space-y-2">
               <AlertCircle className="h-8 w-8 text-destructive" />
               <span className="text-destructive">{error}</span>
-              <Button 
-                variant="outline" 
-                size="sm" 
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => fetchContracts(false)}
                 className="mt-2"
               >
@@ -416,34 +415,34 @@ const ContractsPage = () => {
         </TableRow>
       );
     }
-    
+
     if (filteredContracts.length === 0) {
       return (
         <TableRow>
           <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
             {searchTerm || statusFilter !== 'all'
-              ? 'Nenhum contrato encontrado com os filtros atuais.' 
+              ? 'Nenhum contrato encontrado com os filtros atuais.'
               : 'Nenhum contrato cadastrado.'}
           </TableCell>
         </TableRow>
       );
     }
-    
+
     return filteredContracts.map((contract) => (
-      <ContractRow 
-        key={contract.id} 
-        contract={contract} 
+      <ContractRow
+        key={contract.id}
+        contract={contract}
         onView={handleViewContract}
         onEdit={handleEditContract}
         onDelete={handleOpenDeleteDialog}
       />
     ));
   }, [loading, error, filteredContracts, searchTerm, statusFilter, handleViewContract, handleEditContract, handleOpenDeleteDialog, fetchContracts]);
-  
+
   // Indicador de carregamento para scroll infinito
   const loadingIndicator = useMemo(() => {
     if (loading || !hasMoreRef.current) return null;
-    
+
     return (
       <TableRow>
         <TableCell colSpan={7} className="text-center py-4">
@@ -465,7 +464,7 @@ const ContractsPage = () => {
             Gerencie seus contratos e monitore os prazos de forma eficiente.
           </p>
         </div>
-        
+
         <Card>
           <CardHeader className="border-b">
             <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
@@ -494,28 +493,28 @@ const ContractsPage = () => {
                 </div>
                 <div className="flex flex-col space-y-2 sm:flex-row sm:space-x-2 sm:space-y-0">
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Todos os status</SelectItem>
-                      <SelectItem value="active">Ativos</SelectItem>
-                      <SelectItem value="inactive">Inativos</SelectItem>
-                      <SelectItem value="expired">Expirados</SelectItem>
-                    </SelectContent>
+                    <Select.SelectTrigger className="w-[180px]">
+                      <Select.SelectValue placeholder="Status" />
+                    </Select.SelectTrigger>
+                    <Select.SelectContent>
+                      <Select.SelectItem value="all">Todos os status</Select.SelectItem>
+                      <Select.SelectItem value="active">Ativos</Select.SelectItem>
+                      <Select.SelectItem value="inactive">Inativos</Select.SelectItem>
+                      <Select.SelectItem value="expired">Expirados</Select.SelectItem>
+                    </Select.SelectContent>
                   </Select>
-                  
+
                   <Select value={sortBy} onValueChange={setSortBy}>
-                    <SelectTrigger className="w-[180px]">
-                      <SelectValue placeholder="Ordenar por" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="recent">Mais recentes</SelectItem>
-                      <SelectItem value="oldest">Mais antigos</SelectItem>
-                      <SelectItem value="name">Nome (A-Z)</SelectItem>
-                      <SelectItem value="name-desc">Nome (Z-A)</SelectItem>
-                      <SelectItem value="end-date">Data de término</SelectItem>
-                    </SelectContent>
+                    <Select.SelectTrigger className="w-[180px]">
+                      <Select.SelectValue placeholder="Ordenar por" />
+                    </Select.SelectTrigger>
+                    <Select.SelectContent>
+                      <Select.SelectItem value="recent">Mais recentes</Select.SelectItem>
+                      <Select.SelectItem value="oldest">Mais antigos</Select.SelectItem>
+                      <Select.SelectItem value="name">Nome (A-Z)</Select.SelectItem>
+                      <Select.SelectItem value="name-desc">Nome (Z-A)</Select.SelectItem>
+                      <Select.SelectItem value="end-date">Data de término</Select.SelectItem>
+                    </Select.SelectContent>
                   </Select>
                 </div>
               </div>
@@ -567,15 +566,15 @@ const ContractsPage = () => {
               )}
             </CardContent>
             <CardFooter className="flex justify-end space-x-2">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={handleCloseDeleteDialog}
                 disabled={isDeleting}
               >
                 Cancelar
               </Button>
-              <Button 
-                variant="destructive" 
+              <Button
+                variant="destructive"
                 onClick={handleConfirmDelete}
                 disabled={isDeleting}
               >
@@ -590,7 +589,7 @@ const ContractsPage = () => {
           </Card>
         </div>
       )}
-      
+
       {/* Elemento alvo para o scroll infinito */}
       <div ref={observerTarget} className="h-1" />
     </div>

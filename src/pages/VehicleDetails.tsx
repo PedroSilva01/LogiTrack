@@ -1,4 +1,4 @@
-import React, { React, { useState, useEffect, useCallback } } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 ;
 import { useParams } from 'react-router-dom';
 import PageWrapper from '@/components/layout/PageWrapper';
@@ -126,7 +126,7 @@ const VehicleDetails = () => {
                 <span className="text-muted-foreground">Marca/Modelo</span>
                 <span className="font-medium">{vehicle.brand} / {vehicle.model}</span>
               </div>
-               <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Ano</span>
                 <span className="font-medium">{vehicle.year}</span>
               </div>

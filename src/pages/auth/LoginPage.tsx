@@ -1,18 +1,23 @@
-import React, { React, { useState, useEffect } } from 'react';
-;
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2 } from 'lucide-react';
+import Input from '@/components/ui/input';
+import Card from '@/components/ui/card';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import Form from '@/components/ui/Form';
+
+// Importar subcomponentes necessários
+const { CardContent, CardHeader, CardTitle, CardDescription, CardFooter } = Card;
+
+// Definir tipo para os dados do formulário
+type LoginFormData = z.infer<typeof loginSchema>;
+
 // Schema de validação com Zod
 const loginSchema = z.object({
   email: z.string().email('E-mail inválido').min(1, 'E-mail é obrigatório'),
@@ -24,21 +29,21 @@ const LoginPage = () => {
   const [loginAttempts, setLoginAttempts] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const maxAttempts = 5;
-  
+
   const { signIn, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
-  
+
   // Configuração do formulário com react-hook-form e zod
-  const form = useForm({
+  const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
       password: ''
     }
   });
-  
+
   // Redireciona se já estiver autenticado
   useEffect(() => {
     if (isAuthenticated) {
@@ -46,149 +51,182 @@ const LoginPage = () => {
       navigate(redirectTo, { replace: true });
     }
   }, [isAuthenticated, navigate, searchParams]);
-  
+
   // Manipulador de login
-  const onSubmit = async (data) => {
+  const onSubmit = async (data: LoginFormData) => {
     if (loginAttempts >= maxAttempts) {
       toast({
-        title: 'Muitas tentativas',
+        title: 'Acesso bloqueado',
         description: 'Você excedeu o número máximo de tentativas. Tente novamente mais tarde.',
         variant: 'destructive'
       });
       return;
     }
-    
+
+    setIsSubmitting(true);
+
     try {
-      setIsSubmitting(true);
       await signIn(data.email, data.password);
-      
+
+      // Resetar tentativas em caso de sucesso
+      setLoginAttempts(0);
+
+      // O redirecionamento será tratado pelo useEffect quando isAuthenticated mudar
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Credenciais inválidas';
+      const newAttempts = loginAttempts + 1;
+      setLoginAttempts(newAttempts);
+
+      const remainingAttempts = maxAttempts - newAttempts;
+
       toast({
-        title: 'Login realizado com sucesso!',
-        description: 'Redirecionando para o painel...',
-      });
-      
-    } catch (error) {
-      console.error('Login error:', error);
-      const attemptsLeft = maxAttempts - loginAttempts - 1;
-      setLoginAttempts(prev => prev + 1);
-      
-      toast({
-        title: 'Erro no login',
-        description: error.message || 'Credenciais inválidas. Tente novamente.' + 
-          (attemptsLeft > 0 ? ` Tentativas restantes: ${attemptsLeft}` : ''),
+        title: 'Erro ao fazer login',
+        description: `${errorMessage} ${remainingAttempts > 0
+          ? `(${remainingAttempts} tentativa${remainingAttempts > 1 ? 's' : ''} restante${remainingAttempts > 1 ? 's' : ''})`
+          : ''
+          }`,
         variant: 'destructive'
       });
     } finally {
       setIsSubmitting(false);
     }
   };
-  
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
+
   return (
     <>
       <Helmet>
-        <title>Login | Sistema de Gestão</title>
-        <meta name="description" content="Faça login para acessar o sistema de gestão" />
+        <title>Login | Sistema de Gestão de Frotas</title>
+        <meta name="description" content="Faça login para acessar o sistema de gestão de frotas" />
       </Helmet>
-      
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
+
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">
               Acesso ao Sistema
             </CardTitle>
             <CardDescription className="text-center">
-              Entre com suas credenciais para acessar o painel
+              Insira suas credenciais para acessar sua conta
             </CardDescription>
           </CardHeader>
-          
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <CardContent className="space-y-4">
                 <FormField
                   control={form.control}
                   name="email"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>E-mail</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="email" 
-                          placeholder="seu@email.com" 
-                          autoComplete="username"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                    <div className="space-y-2">
+                      <label htmlFor="email" className="text-sm font-medium">
+                        E-mail
+                      </label>
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="seu@email.com"
+                        disabled={isSubmitting}
+                        {...field}
+                      />
+                      {form.formState.errors.email && (
+                        <p className="text-sm text-red-500">
+                          {form.formState.errors.email.message}
+                        </p>
+                      )}
+                    </div>
                   )}
                 />
-                
+
                 <FormField
                   control={form.control}
                   name="password"
                   render={({ field }) => (
-                    <FormItem>
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <FormLabel>Senha</FormLabel>
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="sm" 
-                          className="h-auto p-0 text-xs"
-                          onClick={() => setShowPassword(!showPassword)}
+                        <label htmlFor="password" className="text-sm font-medium">
+                          Senha
+                        </label>
+                        <button
+                          type="button"
+                          onClick={togglePasswordVisibility}
+                          className="text-sm text-blue-600 hover:underline"
                         >
                           {showPassword ? 'Ocultar' : 'Mostrar'}
-                        </Button>
+                        </button>
                       </div>
-                      <FormControl>
-                        <Input 
+                      <div className="relative">
+                        <Input
+                          id="password"
                           type={showPassword ? 'text' : 'password'}
                           placeholder="••••••"
-                          autoComplete="current-password"
+                          disabled={isSubmitting}
                           {...field}
                         />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                        <button
+                          type="button"
+                          onClick={togglePasswordVisibility}
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                      {form.formState.errors.password && (
+                        <p className="text-sm text-red-500">
+                          {form.formState.errors.password.message}
+                        </p>
+                      )}
+                    </div>
                   )}
                 />
-                
-                <div className="pt-2">
-                  <Button 
-                    type="submit" 
-                    className="w-full"
-                    disabled={isSubmitting}
+
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/forgot-password')}
+                    className="text-sm text-blue-600 hover:underline"
                   >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Entrando...
-                      </>
-                    ) : 'Entrar'}
-                  </Button>
+                    Esqueceu sua senha?
+                  </button>
                 </div>
-              </form>
-            </Form>
-          </CardContent>
-          
-          <CardFooter className="flex flex-col space-y-4">
-            <div className="text-center text-sm text-muted-foreground">
-              <Button variant="link" className="p-0 h-auto" asChild>
-                <Link to="/esqueci-minha-senha">
-                  Esqueceu sua senha?
-                </Link>
-              </Button>
-            </div>
-            
-            <div className="text-center text-sm">
-              <span className="text-muted-foreground">Não tem uma conta? </span>
-              <Button variant="link" className="p-0 h-auto" asChild>
-                <Link to="/cadastro" className="font-medium">
-                  Cadastre-se
-                </Link>
-              </Button>
-            </div>
-          </CardFooter>
+              </CardContent>
+
+              <CardFooter className="flex flex-col space-y-4">
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Entrando...
+                    </>
+                  ) : (
+                    'Entrar'
+                  )}
+                </Button>
+
+                <div className="text-center text-sm">
+                  Não tem uma conta?{' '}
+                  <button
+                    type="button"
+                    onClick={() => navigate('/register')}
+                    className="text-blue-600 hover:underline"
+                  >
+                    Cadastre-se
+                  </button>
+                </div>
+              </CardFooter>
+            </form>
+          </Form>
         </Card>
       </div>
     </>

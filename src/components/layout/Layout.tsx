@@ -1,7 +1,8 @@
 import { type ReactNode } from 'react';
-import Header from './Header';
-import Sidebar from './Sidebar';
+import { Header } from './Header';
+import { Sidebar } from './Sidebar';
 import { Outlet } from 'react-router-dom';
+
 const Layout = () => {
   return (
     <div className="flex flex-col min-h-screen overflow-hidden">

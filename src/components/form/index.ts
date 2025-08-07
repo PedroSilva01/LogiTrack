@@ -1,8 +1,13 @@
-export { default as form-checkbox } from './form-checkbox';
-export { default as form-combobox } from './form-combobox';
-export { default as form-date-picker } from './form-date-picker';
-export { default as form-file-input } from './form-file-input';
-export { default as form-input } from './form-input';
-export { default as form-radio-group } from './form-radio-group';
-export { default as form-select } from './form-select';
-export { default as form-textarea } from './form-textarea'
+// Re-export form components
+export { FormCheckbox, type FormCheckboxProps } from './form-checkbox';
+export { FormCombobox, type FormComboboxProps } from './form-combobox';
+export { FormDatePicker, type FormDatePickerProps } from './form-date-picker';
+export { FormFileInput, type FormFileInputProps } from './form-file-input';
+export { FormInput, type FormInputProps } from './form-input';
+export { FormRadioGroup, type FormRadioGroupProps } from './form-radio-group';
+export { FormSelect, type FormSelectProps, type FormSelectOption } from './form-select';
+export { FormTextarea, type FormTextareaProps } from './form-textarea';
+
+// Export form components that might be used with react-hook-form
+export { useForm, useFormContext, useController, Controller } from 'react-hook-form';
+export { Form } from './form';

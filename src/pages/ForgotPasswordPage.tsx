@@ -1,7 +1,7 @@
-import React, { React, { useState } } from 'react';
-;
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
+
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -38,7 +38,7 @@ function ForgotPasswordPage() {
             Digite seu endereço de e-mail e enviaremos um link para redefinir sua senha.
           </p>
         </div>
-        
+
         {message && (
           <div className={`p-4 rounded-md ${message.includes('Verifique') ? 'bg-green-50' : 'bg-red-50'}`}>
             <p className={`text-sm ${message.includes('Verifique') ? 'text-green-800' : 'text-red-800'}`}>

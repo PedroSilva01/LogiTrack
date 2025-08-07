@@ -1,36 +1,58 @@
-import { React, useState, useEffect, useMemo, useCallback  } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import { useState, useMemo, useCallback, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Select from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import Checkbox from '@/components/ui/Checkbox';
 import { useToast } from '@/components/ui/use-toast';
-import { useData } from '@/contexts/DataContext';
+import { DataContext } from '@/contexts/DataContext';
 import { Loader2, Link2, Save, ArrowLeft } from 'lucide-react';
-import { useAuth } from '@/contexts/useAuth';
+
+interface Vehicle {
+  id: string;
+  name?: string;
+  driver_id?: string | null;
+  parent_vehicle_id?: string | null;
+  type?: string;
+  plate?: string;
+}
+
+interface Driver {
+  id: string;
+  name?: string;
+}
+
 const LinkVehicle = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user } = useAuth();
+  const dataContext = useContext(DataContext);
 
-  const { vehicles: allVehicles, drivers: allDrivers, loading, updateVehicle, updateDriver } = useData();
+  if (!dataContext) {
+    throw new Error('LinkVehicle must be used within a DataProvider');
+  }
+
+  const {
+    vehicles: allVehicles = [],
+    drivers: allDrivers = [],
+    loading,
+    updateVehicle
+  } = dataContext;
+
   const [isSaving, setIsSaving] = useState(false);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
+  const [selectedDriverId, setSelectedDriverId] = useState<string>('');
+  const [linkedTrailerIds, setLinkedTrailerIds] = useState<string[]>([]);
 
-  const [selectedVehicleId, setSelectedVehicleId] = useState('');
-  const [selectedDriverId, setSelectedDriverId] = useState('');
-  const [linkedTrailerIds, setLinkedTrailerIds] = useState([]);
-
-  // Removed fetchData and all direct Supabase fetches for vehicles/drivers. Now using useData().
-
-  const handleVehicleSelect = useCallback((vehicleId) => {
+  const handleVehicleSelect = useCallback((vehicleId: string) => {
     setSelectedVehicleId(vehicleId || '');
-    const vehicle = allVehicles.find(v => v.id === vehicleId);
+    const vehicle = allVehicles.find((v: Vehicle) => v.id === vehicleId);
     if (vehicle) {
       setSelectedDriverId(vehicle.driver_id || '');
-      const children = allVehicles.filter(v => v.parent_vehicle_id === vehicleId).map(v => v.id);
+      const children = allVehicles
+        .filter((v: Vehicle) => v.parent_vehicle_id === vehicleId)
+        .map((v: Vehicle) => v.id);
       setLinkedTrailerIds(children);
     } else {
       setSelectedDriverId('');
@@ -38,82 +60,64 @@ const LinkVehicle = () => {
     }
   }, [allVehicles]);
 
-  useEffect(() => {
-    if (loading || !allVehicles.length) return;
-
-    const vehicleIdParam = searchParams.get('vehicleId');
-    const driverIdParam = searchParams.get('driverId');
-    let vehicleToSelect = null;
-
-    if (vehicleIdParam) {
-      vehicleToSelect = allVehicles.find(v => v.id === vehicleIdParam);
-    } else if (driverIdParam) {
-      vehicleToSelect = allVehicles.find(v => v.driver_id === driverIdParam);
-    }
-
-    if (vehicleToSelect) {
-      handleVehicleSelect(vehicleToSelect.id);
-      if (driverIdParam && !vehicleToSelect.driver_id) {
-        setSelectedDriverId(driverIdParam);
-      }
-    } else if (vehicleIdParam || driverIdParam) {
-      toast({
-        title: "Vínculo não encontrado",
-        description: "O veículo ou motorista da URL não foi encontrado ou não pertence a você.",
-        variant: "destructive",
-      });
-    }
-  }, [loading, allVehicles, searchParams, navigate, toast, handleVehicleSelect]);
-
-  const availableMainVehicles = useMemo(() => allVehicles.filter(v => !v.parent_vehicle_id), [allVehicles]);
-  
-  const selectedVehicle = useMemo(() => allVehicles.find(v => v.id === selectedVehicleId), [selectedVehicleId, allVehicles]);
-
-  const availableDrivers = useMemo(() => {
-    const currentDriverOfSelectedVehicle = selectedVehicle?.driver_id;
-    const linkedDrivers = new Set(allVehicles.map(v => v.driver_id).filter(Boolean));
-    return allDrivers.filter(d => 
-        !linkedDrivers.has(d.id) || d.id === currentDriverOfSelectedVehicle
+  // Filter available vehicles and drivers
+  const availableMainVehicles = useMemo(() => {
+    return allVehicles.filter((vehicle: Vehicle) =>
+      !vehicle.parent_vehicle_id && vehicle.type !== 'trailer'
     );
-  }, [allDrivers, allVehicles, selectedVehicle]);
-  
+  }, [allVehicles]);
+
   const availableTrailers = useMemo(() => {
-    if (!selectedVehicle) return [];
-    return allVehicles.filter(v => v.type === 'Reboque' && (!v.parent_vehicle_id || v.parent_vehicle_id === selectedVehicle.id));
-  }, [allVehicles, selectedVehicle]);
+    return allVehicles.filter((vehicle: Vehicle) =>
+      vehicle.type === 'trailer' && vehicle.id !== selectedVehicleId
+    );
+  }, [allVehicles, selectedVehicleId]);
+
+  const driverOptions = useMemo(() => {
+    return [
+      { value: '', label: 'Sem motorista' },
+      ...allDrivers.map((driver: Driver) => ({
+        value: driver.id,
+        label: driver.name || `Motorista ${driver.id.slice(0, 6)}`
+      }))
+    ];
+  }, [allDrivers]);
+
+  const availableMainVehicleOptions = useMemo(() => {
+    return availableMainVehicles.map((vehicle: Vehicle) => ({
+      value: vehicle.id,
+      label: `${vehicle.name || 'Veículo sem nome'} (${vehicle.plate || 'sem placa'})`
+    }));
+  }, [availableMainVehicles]);
 
   const handleSave = async () => {
-    if (!selectedVehicleId) {
-      toast({ title: 'Erro', description: 'Nenhum veículo selecionado.', variant: 'destructive' });
-      return;
-    }
+    if (!selectedVehicleId) return;
+
     setIsSaving(true);
-    
+
     try {
-      const originalVehicle = allVehicles.find(v => v.id === selectedVehicleId);
+      const updates = [];
+      const originalVehicle = allVehicles.find((v: Vehicle) => v.id === selectedVehicleId);
+
       if (!originalVehicle) {
-          throw new Error("Veículo principal não encontrado.");
+        throw new Error("Veículo principal não encontrado.");
       }
 
-      const originalDriverId = originalVehicle.driver_id;
-      const newDriverId = selectedDriverId === 'null' ? null : selectedDriverId;
-
-      const updates = [];
-
-      // 1. Update main vehicle's driver
-      if (originalDriverId !== newDriverId) {
-        updates.push(updateVehicle(selectedVehicleId, { driver_id: newDriverId }));
-        if (originalDriverId) {
-          updates.push(updateDriver(originalDriverId, { vehicle_id: null }));
-        }
-        if (newDriverId) {
-          updates.push(updateDriver(newDriverId, { vehicle_id: selectedVehicleId }));
-        }
+      // 1. Update main vehicle driver
+      if (selectedDriverId !== originalVehicle.driver_id) {
+        updates.push(
+          updateVehicle(selectedVehicleId, {
+            driver_id: selectedDriverId || null
+          })
+        );
       }
 
       // 2. Update trailers
-      const originalTrailers = allVehicles.filter(v => v.parent_vehicle_id === selectedVehicleId);
-      const originalTrailerIds = new Set(originalTrailers.map(t => t.id));
+      const originalTrailers = allVehicles.filter((v: Vehicle) =>
+        v.parent_vehicle_id === selectedVehicleId
+      );
+
+      const originalTrailerIds = new Set(originalTrailers.map((t: Vehicle) => t.id));
       const newTrailerIds = new Set(linkedTrailerIds);
 
       // Trailers to be unlinked
@@ -129,19 +133,29 @@ const LinkVehicle = () => {
           updates.push(updateVehicle(trailerId, { parent_vehicle_id: selectedVehicleId }));
         }
       }
-      
-      const results = await Promise.all(updates);
-      const firstErrorResult = results.find(res => res.error);
 
-      if (firstErrorResult) {
+      const results = await Promise.all(updates);
+      const firstErrorResult = results.find((res: any) => res?.error);
+
+      if (firstErrorResult?.error) {
         throw firstErrorResult.error;
       }
-      
-      toast({ title: 'Sucesso!', description: 'Vínculos salvos com sucesso.', variant: 'success' });
+
+      toast({
+        title: 'Sucesso!',
+        description: 'Vínculos salvos com sucesso.',
+        variant: 'default'
+      });
+
       navigate('/vehicles');
 
-    } catch (error) {
-      toast({ title: 'Erro ao salvar', description: error.message, variant: 'destructive' });
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Ocorreu um erro ao salvar os vínculos';
+      toast({
+        title: 'Erro ao salvar',
+        description: errorMessage,
+        variant: 'destructive'
+      });
     } finally {
       setIsSaving(false);
     }
@@ -149,7 +163,11 @@ const LinkVehicle = () => {
 
   if (loading) {
     return (
-      <PageWrapper title="Gestão de Vínculos">
+      <PageWrapper
+        title="Gestão de Vínculos"
+        description="Carregando..."
+        actions={[]}
+      >
         <div className="flex flex-col justify-center items-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
           <p className="text-muted-foreground">Carregando dados de veículos e motoristas...</p>
@@ -158,10 +176,13 @@ const LinkVehicle = () => {
     );
   }
 
-  // Se não há veículos e não está carregando, mostra mensagem de erro
   if (!loading && allVehicles.length === 0) {
     return (
-      <PageWrapper title="Gestão de Vínculos">
+      <PageWrapper
+        title="Gestão de Vínculos"
+        description="Nenhum veículo encontrado"
+        actions={[]}
+      >
         <div className="flex flex-col justify-center items-center h-64 text-center">
           <p className="text-muted-foreground mb-4">Nenhum veículo encontrado.</p>
           <p className="text-sm text-muted-foreground">
@@ -173,16 +194,30 @@ const LinkVehicle = () => {
   }
 
   return (
-    <PageWrapper title="Gestão de Vínculos" description="Gerencie os vínculos entre seus motoristas, veículos e reboques.">
-      <Link to="#" onClick={() => navigate(-1)} className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary mb-4">
+    <PageWrapper
+      title="Gestão de Vínculos"
+      description="Gerencie os vínculos entre seus motoristas, veículos e reboques."
+      actions={[]}
+    >
+      <button
+        onClick={() => navigate(-1)}
+        className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary mb-4"
+      >
         <ArrowLeft className="mr-2 h-4 w-4" />
         Voltar
-      </Link>
+      </button>
+
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Link2 className="h-6 w-6" /> Gestão de Vínculos</CardTitle>
-          <CardDescription>Selecione um veículo principal para gerenciar seus vínculos com motoristas e reboques.</CardDescription>
+          <CardTitle className="flex items-center gap-2">
+            <Link2 className="h-6 w-6" />
+            Gestão de Vínculos
+          </CardTitle>
+          <CardDescription>
+            Selecione um veículo principal para gerenciar seus vínculos com motoristas e reboques.
+          </CardDescription>
         </CardHeader>
+
         <CardContent className="space-y-6 pt-6">
           {availableMainVehicles.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">
@@ -192,62 +227,93 @@ const LinkVehicle = () => {
             <>
               <div className="space-y-2">
                 <Label htmlFor="vehicle-select">Veículo Principal</Label>
-                <Select value={selectedVehicleId} onValueChange={handleVehicleSelect}>
-                  <SelectTrigger id="vehicle-select"><SelectValue placeholder="Selecione um veículo" /></SelectTrigger>
-                  <SelectContent>
-                    {availableMainVehicles.map(v => (
-                      <SelectItem key={v.id} value={v.id}>{v.name} ({v.plate})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Select
+                  id="vehicle-select"
+                  name="vehicle"
+                  value={selectedVehicleId}
+                  onChange={(value: string) => handleVehicleSelect(value)}
+                  options={availableMainVehicleOptions}
+                  placeholder="Selecione um veículo"
+                  className="w-full"
+                />
               </div>
 
               {selectedVehicleId && (
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="driver-select">Motorista</Label>
-                    <Select value={selectedDriverId} onValueChange={setSelectedDriverId}>
-                      <SelectTrigger id="driver-select"><SelectValue placeholder="Selecione um motorista" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="null">Nenhum (desvincular)</SelectItem>
-                         {selectedVehicle?.driver_id && !availableDrivers.some(d => d.id === selectedVehicle.driver_id) && (
-                          <SelectItem key={selectedVehicle.driver_id} value={selectedVehicle.driver_id}>
-                            {allDrivers.find(d => d.id === selectedVehicle.driver_id)?.name || 'Motorista vinculado'}
-                          </SelectItem>
-                        )}
-                        {availableDrivers.map(driver => (
-                          <SelectItem key={driver.id} value={driver.id}>{driver.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Select
+                      id="driver-select"
+                      name="driver"
+                      value={selectedDriverId}
+                      onChange={(value: string) => setSelectedDriverId(value)}
+                      options={driverOptions}
+                      placeholder="Selecione um motorista"
+                      className="w-full"
+                    />
                   </div>
 
                   <div className="space-y-2">
                     <Label>Reboques Vinculados</Label>
                     <div className="space-y-2 border p-4 rounded-md max-h-48 overflow-y-auto bg-muted/50">
-                      {availableTrailers.length > 0 ? availableTrailers.map(trailer => (
-                        <div key={trailer.id} className="flex items-center space-x-3">
-                          <Checkbox
-                            id={`trailer-${trailer.id}`}
-                            checked={linkedTrailerIds.includes(trailer.id)}
-                            onCheckedChange={(checked) => {
-                              setLinkedTrailerIds(prev => checked ? [...prev, trailer.id] : prev.filter(id => id !== trailer.id));
-                            }}
-                          />
-                          <label htmlFor={`trailer-${trailer.id}`} className="text-sm font-medium">{trailer.name} ({trailer.plate})</label>
-                        </div>
-                      )) : <p className="text-sm text-muted-foreground text-center py-4">Nenhum reboque disponível para este veículo.</p>}
+                      {availableTrailers.length > 0 ? (
+                        availableTrailers.map((trailer: Vehicle) => (
+                          <div key={trailer.id} className="flex items-center space-x-3">
+                            <Checkbox
+                              id={`trailer-${trailer.id}`}
+                              name={`trailer-${trailer.id}`}
+                              checked={linkedTrailerIds.includes(trailer.id)}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                const checked = e.target.checked;
+                                setLinkedTrailerIds(prev =>
+                                  checked
+                                    ? [...prev, trailer.id]
+                                    : prev.filter(id => id !== trailer.id)
+                                );
+                              }}
+                            />
+                            <label
+                              htmlFor={`trailer-${trailer.id}`}
+                              className="text-sm font-medium"
+                            >
+                              {trailer.name} ({trailer.plate || 'sem placa'})
+                            </label>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">
+                          Nenhum reboque disponível para este veículo.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </>
               )}
             </>
           )}
+
           <div className="flex justify-end gap-2 pt-4">
-            <Button variant="outline" onClick={() => navigate(-1)}>Cancelar</Button>
-            <Button onClick={handleSave} disabled={isSaving || !selectedVehicleId}>
-              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              Salvar Vínculos
+            <Button
+              variant="outline"
+              onClick={() => navigate(-1)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={isSaving || !selectedVehicleId}
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Salvando...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  Salvar Vínculos
+                </>
+              )}
             </Button>
           </div>
         </CardContent>
@@ -257,4 +323,3 @@ const LinkVehicle = () => {
 };
 
 export default LinkVehicle;
-  

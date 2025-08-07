@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback, memo } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useRef, memo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Menu, LogOut, User, Sun, Moon, Bell, Search } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { Button } from '@/components/ui/button';
@@ -14,10 +14,10 @@ import {
   DropdownMenuGroup
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/components/ui/use-toast';
+
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/config/routes';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface HeaderProps {
@@ -28,9 +28,7 @@ interface HeaderProps {
 const HeaderComponent = ({ toggleSidebar, className }: HeaderProps) => {
   const { theme, setTheme } = useTheme();
   const { user, signOut } = useAuth();
-  const { toast } = useToast();
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -59,12 +57,12 @@ const HeaderComponent = ({ toggleSidebar, className }: HeaderProps) => {
           <div className="relative hidden md:block">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              ref={searchInputRef}
+              name="search"
               type="search"
               placeholder="Buscar..."
-              className="pl-9 md:w-[200px] lg:w-[300px]"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+              inputClassName="pl-9 md:w-[200px] lg:w-[300px]"
             />
           </div>
         </div>

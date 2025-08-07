@@ -1,8 +1,7 @@
-import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Loader2, FileText, Download, X } from 'lucide-react';
+import { Loader2, FileText, X, Download } from 'lucide-react';
 import { useState } from 'react';
-import { type DialogProps } from '@radix-ui/react-dialog';
 
 interface AIReportModalProps {
   isOpen: boolean;
@@ -78,7 +77,7 @@ export function AIReportModal({ isOpen, onClose, reportContent, isLoading }: AIR
                 </div>
               )}
               {error && (
-                <div className="text-red-500 text-sm mb-4">
+                <div className="text-red-500 text-sm mb-4" role="alert">
                   {error}
                 </div>
               )}

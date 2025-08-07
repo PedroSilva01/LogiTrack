@@ -1,4 +1,4 @@
-import { React, useState, useEffect  } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { supabase } from '../../lib/customSupabaseClient';
 import {
@@ -10,7 +10,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -20,15 +20,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
+import Checkbox from '@/components/ui/checkbox';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/components/ui/use-toast';
-export default function ContractFormDialog({ 
-  open, 
-  onOpenChange, 
+export default function ContractFormDialog({
+  open,
+  onOpenChange,
   contract = null,
-  onSuccess 
+  onSuccess
 }) {
   const { toast } = useToast();
   const [clients, setClients] = useState([]);
@@ -62,7 +62,7 @@ export default function ContractFormDialog({
           .from('clients')
           .select('id, name')
           .order('name', { ascending: true });
-        
+
         if (error) throw error;
         setClients(data || []);
       } catch (err) {
@@ -97,7 +97,7 @@ export default function ContractFormDialog({
           .update(contractData)
           .eq('id', contract.id)
           .select();
-        
+
         if (error) throw error;
         result = data[0];
       } else {
@@ -106,7 +106,7 @@ export default function ContractFormDialog({
           .from('contracts')
           .insert(contractData)
           .select();
-        
+
         if (error) throw error;
         result = data[0];
       }
@@ -141,7 +141,7 @@ export default function ContractFormDialog({
             Preencha os detalhes do contrato e SLA
           </DialogDescription>
         </DialogHeader>
-        
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -155,10 +155,10 @@ export default function ContractFormDialog({
                 <p className="text-sm text-red-500 mt-1">{errors.name.message}</p>
               )}
             </div>
-            
+
             <div>
               <Label htmlFor="client_id">Cliente *</Label>
-              <Select 
+              <Select
                 onValueChange={(value) => setValue('client_id', value)}
                 defaultValue={watch('client_id')}
               >
@@ -177,7 +177,7 @@ export default function ContractFormDialog({
                 <p className="text-sm text-red-500 mt-1">{errors.client_id.message}</p>
               )}
             </div>
-            
+
             <div>
               <Label>Período do Contrato *</Label>
               <div className="grid grid-cols-2 gap-4">
@@ -186,7 +186,7 @@ export default function ContractFormDialog({
                   <Calendar
                     mode="single"
                     selected={date.start}
-                    onSelect={(d) => setDate({...date, start: d})}
+                    onSelect={(d) => setDate({ ...date, start: d })}
                     locale={ptBR}
                     className="rounded-md border"
                   />
@@ -196,7 +196,7 @@ export default function ContractFormDialog({
                   <Calendar
                     mode="single"
                     selected={date.end}
-                    onSelect={(d) => setDate({...date, end: d})}
+                    onSelect={(d) => setDate({ ...date, end: d })}
                     locale={ptBR}
                     className="rounded-md border"
                     disabled={(date) => date < date.start}
@@ -204,10 +204,10 @@ export default function ContractFormDialog({
                 </div>
               </div>
             </div>
-            
+
             <div>
               <Label htmlFor="status">Status</Label>
-              <Select 
+              <Select
                 onValueChange={(value) => setValue('status', value)}
                 defaultValue={watch('status')}
               >
@@ -221,14 +221,14 @@ export default function ContractFormDialog({
                 </SelectContent>
               </Select>
             </div>
-            
+
             <div>
               <Label htmlFor="sla_days">SLA (dias) *</Label>
               <Input
                 id="sla_days"
                 type="number"
                 min="1"
-                {...register('sla_days', { 
+                {...register('sla_days', {
                   required: 'SLA é obrigatório',
                   min: { value: 1, message: 'Mínimo 1 dia' }
                 })}
@@ -237,7 +237,7 @@ export default function ContractFormDialog({
                 <p className="text-sm text-red-500 mt-1">{errors.sla_days.message}</p>
               )}
             </div>
-            
+
             <div>
               <Label htmlFor="grace_period_hours">Período de Tolerância (horas)</Label>
               <Input
@@ -247,10 +247,10 @@ export default function ContractFormDialog({
                 {...register('grace_period_hours')}
               />
             </div>
-            
+
             <div className="flex items-center space-x-2 pt-6">
-              <Checkbox 
-                id="penalty-enabled" 
+              <Checkbox
+                id="penalty-enabled"
                 checked={penaltyEnabled}
                 onCheckedChange={(checked) => setValue('penalty_enabled', checked)}
               />
@@ -258,12 +258,12 @@ export default function ContractFormDialog({
                 Habilitar Penalidades
               </Label>
             </div>
-            
+
             {penaltyEnabled && (
               <>
                 <div>
                   <Label htmlFor="penalty_type">Tipo de Penalidade</Label>
-                  <Select 
+                  <Select
                     onValueChange={(value) => setValue('penalty_type', value)}
                     defaultValue={watch('penalty_type')}
                   >
@@ -276,63 +276,63 @@ export default function ContractFormDialog({
                     </SelectContent>
                   </Select>
                 </div>
-                
+
                 <div>
                   <Label htmlFor="penalty_amount">Valor da Penalidade (R$) *</Label>
                   <Input
-                id="penalty_amount"
-                type="number"
-                min="0"
-                step="0.01"
-                {...register('penalty_amount', {
-                  required: penaltyEnabled ? 'Valor é obrigatório' : false,
-                  min: { value: 0, message: 'Valor mínimo é 0' }
-                })}
-              />
-              {errors.penalty_amount && (
-                <p className="text-sm text-red-500 mt-1">{errors.penalty_amount.message}</p>
-              )}
-            </div>
-            
-            <div>
-              <Label htmlFor="max_penalty">Limite Máximo de Penalidade (R$)</Label>
-              <Input
-                id="max_penalty"
-                type="number"
-                min="0"
-                step="0.01"
-                {...register('max_penalty')}
-              />
-            </div>
-          </>
-        )}
-      </div>
-      
-      <div>
-        <Label htmlFor="notes">Observações</Label>
-        <textarea
-          id="notes"
-          {...register('notes')}
-          className="w-full h-24 p-2 border rounded-md"
-          placeholder="Detalhes adicionais sobre o contrato..."
-        />
-      </div>
-      
-      <DialogFooter>
-        <Button 
-          type="button" 
-          variant="outline" 
-          onClick={() => onOpenChange(false)}
-          disabled={loading}
-        >
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={loading}>
-          {loading ? 'Salvando...' : 'Salvar Contrato'}
-        </Button>
-      </DialogFooter>
-    </form>
-  </DialogContent>
-</Dialog>
+                    id="penalty_amount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    {...register('penalty_amount', {
+                      required: penaltyEnabled ? 'Valor é obrigatório' : false,
+                      min: { value: 0, message: 'Valor mínimo é 0' }
+                    })}
+                  />
+                  {errors.penalty_amount && (
+                    <p className="text-sm text-red-500 mt-1">{errors.penalty_amount.message}</p>
+                  )}
+                </div>
+
+                <div>
+                  <Label htmlFor="max_penalty">Limite Máximo de Penalidade (R$)</Label>
+                  <Input
+                    id="max_penalty"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    {...register('max_penalty')}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+
+          <div>
+            <Label htmlFor="notes">Observações</Label>
+            <textarea
+              id="notes"
+              {...register('notes')}
+              className="w-full h-24 p-2 border rounded-md"
+              placeholder="Detalhes adicionais sobre o contrato..."
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              disabled={loading}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Salvando...' : 'Salvar Contrato'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

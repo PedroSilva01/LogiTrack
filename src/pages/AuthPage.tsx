@@ -1,57 +1,69 @@
-import React, { React, { useState, useEffect } } from 'react';
+import { useState, useEffect } from 'react';
 ;
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Bot } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+
+interface FormValues {
+  email: string;
+  password: string;
+}
+
+interface FormErrors {
+  email?: string;
+  password?: string;
+  [key: string]: string | undefined;
+}
+
 const AuthPage = () => {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormValues>({
     email: '',
     password: ''
   });
-  const [formErrors, setFormErrors] = useState({});
+  const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginAttempts, setLoginAttempts] = useState(0);
   const maxAttempts = 5;
-  
+
   const { signIn, isAuthenticated, loading: authLoading, error: authError } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  
+
   // Handle form input changes
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: value
     }));
-    
+
     // Clear error for this field when user types
-    if (formErrors[name]) {
+    if (formErrors[name as keyof FormErrors]) {
       setFormErrors(prev => ({
         ...prev,
         [name]: ''
       }));
     }
   };
-  
+
   // Handle form submission
-  const handleLogin = async (e) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate form
     const errors = validateForm(formData);
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
       return;
     }
-    
+
     // Check login attempts
     if (loginAttempts >= maxAttempts) {
       const timeLeft = Math.ceil((5 - (Date.now() - loginAttempts) / 60000));
@@ -62,20 +74,20 @@ const AuthPage = () => {
       });
       return;
     }
-    
+
     setIsSubmitting(true);
     setLoginAttempts(prev => prev + 1);
-    
+
     try {
       const { error: signInError } = await signIn(formData.email, formData.password);
-      
+
       if (signInError) {
         throw signInError;
       }
-      
+
       // Se chegou aqui, o login foi bem-sucedido
       // O redirecionamento será tratado pelo useEffect abaixo
-      
+
     } catch (error) {
       console.error('Login error:', error);
       // Error is already handled by the auth context
@@ -90,34 +102,34 @@ const AuthPage = () => {
       setIsSubmitting(false);
     }
   };
-  
+
   // Form validation
-  const validateForm = (values) => {
-    const errors = {};
-    
+  const validateForm = (values: FormValues): FormErrors => {
+    const errors: FormErrors = {};
+
     if (!values.email) {
       errors.email = 'E-mail é obrigatório';
     } else if (!/\S+@\S+\.\S+/.test(values.email)) {
       errors.email = 'E-mail inválido';
     }
-    
+
     if (!values.password) {
       errors.password = 'Senha é obrigatória';
     } else if (values.password.length < 6) {
       errors.password = 'A senha deve ter pelo menos 6 caracteres';
     }
-    
+
     return errors;
   };
-  
+
   // Efeito para redirecionar se já estiver autenticado
   useEffect(() => {
     if (isAuthenticated) {
       // Tenta obter o redirecionamento do estado da rota ou do parâmetro da URL
-      const from = location.state?.from?.pathname || 
-                  new URLSearchParams(window.location.search).get('redirectTo') || 
-                  '/';
-      
+      const from = location.state?.from?.pathname ||
+        new URLSearchParams(window.location.search).get('redirectTo') ||
+        '/';
+
       console.log('Redirecionando após autenticação para:', from);
       navigate(from, { replace: true });
     }
@@ -160,13 +172,13 @@ const AuthPage = () => {
                   <Label htmlFor="email" className="text-foreground font-medium">
                     Email
                   </Label>
-                  <Input 
-                    id="email" 
+                  <Input
+                    id="email"
                     name="email"
-                    type="email" 
+                    type="email"
                     autoComplete="username"
-                    required 
-                    value={formData.email} 
+                    required
+                    value={formData.email}
                     onChange={handleChange}
                     className={`border-border/70 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors ${formErrors.email ? 'border-red-500' : ''}`}
                     placeholder="seu@email.com"
@@ -180,20 +192,20 @@ const AuthPage = () => {
                     <Label htmlFor="password" className="text-foreground font-medium">
                       Senha
                     </Label>
-                    <Link 
-                      to="/forgot-password" 
+                    <Link
+                      to="/forgot-password"
                       className="text-sm text-primary hover:underline font-medium"
                     >
                       Esqueceu a senha?
                     </Link>
                   </div>
-                  <Input 
-                    id="password" 
+                  <Input
+                    id="password"
                     name="password"
                     type="password"
                     autoComplete="current-password"
-                    required 
-                    value={formData.password} 
+                    required
+                    value={formData.password}
                     onChange={handleChange}
                     className={`border-border/70 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors ${formErrors.password ? 'border-red-500' : ''}`}
                     placeholder="••••••••"
@@ -204,9 +216,9 @@ const AuthPage = () => {
                 )}
               </CardContent>
               <CardFooter className="flex flex-col gap-4">
-                <Button 
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2 px-4 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
-                  type="submit" 
+                <Button
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2 px-4 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  type="submit"
                   disabled={isSubmitting || authLoading}
                 >
                   {isSubmitting || authLoading ? (
@@ -218,8 +230,8 @@ const AuthPage = () => {
                 </Button>
                 <p className="text-sm text-center text-foreground/80">
                   Não tem uma conta?{' '}
-                  <Link 
-                    to="/signup" 
+                  <Link
+                    to="/signup"
                     className="font-semibold text-primary hover:text-primary/90 hover:underline transition-colors"
                   >
                     Cadastre-se

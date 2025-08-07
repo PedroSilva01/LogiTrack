@@ -1,5 +1,4 @@
-import React, { React, { useEffect } } from 'react';
-;
+import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 /**
  * Componente para carregar fontes de forma otimizada
@@ -11,7 +10,7 @@ export const FontLoader = () => {
   useEffect(() => {
     // Adiciona classe de carregamento para melhorar a experiência
     document.documentElement.classList.add('font-loading');
-    
+
     // Remove a classe quando as fontes estiverem carregadas
     const handleLoad = () => {
       document.documentElement.classList.remove('font-loading');
@@ -36,14 +35,14 @@ export const FontLoader = () => {
       {/* Preconnect to Google Fonts */}
       <link rel="preconnect" href="https://fonts.googleapis.com" crossOrigin="anonymous" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      
+
       {/* Load Roboto from Google Fonts with display=swap */}
       <link
         href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap"
         rel="stylesheet"
         crossOrigin="anonymous"
       />
-      
+
       {/* Inline critical font-face rules */}
       <style type="text/css">
         {`

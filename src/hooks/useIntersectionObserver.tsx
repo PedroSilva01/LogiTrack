@@ -1,5 +1,5 @@
-import React, { React, { useEffect, useRef, useState } } from 'react';
-;
+import { useEffect, useRef, useState } from 'react';
+
 
 /**
  * Hook personalizado para observar a interseção de elementos com a viewport
@@ -27,7 +27,7 @@ const useIntersectionObserver = ({
     if (typeof IntersectionObserver === 'undefined') {
       // Fallback para navegadores sem suporte
       setIsIntersecting(true);
-      return () => {};
+      return () => { };
     }
 
     // Cria o observador

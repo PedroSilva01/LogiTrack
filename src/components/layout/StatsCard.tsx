@@ -1,7 +1,14 @@
-import { type ReactNode } from 'react';
+import { type ReactElement, ComponentType } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-const StatsCard = ({ title, value, icon: Icon, variant = 'default' }) => {
+interface StatsCardProps {
+  title: string;
+  value: string | number;
+  icon: ComponentType;
+  variant?: 'default' | 'success' | 'warning' | 'destructive';
+}
+
+const StatsCard = ({ title, value, icon: Icon, variant = 'default' }: StatsCardProps) => {
   // Ensure variant is always valid
   const safeVariant = ['default', 'success', 'warning', 'destructive'].includes(variant) 
     ? variant 
@@ -32,11 +39,11 @@ const StatsCard = ({ title, value, icon: Icon, variant = 'default' }) => {
 
   return (
     <Card className="group hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 overflow-hidden">
-      <div className={cn("absolute top-0 left-0 h-full w-1", variantClasses[safeVariant].border)} />
+      <div className={cn("absolute top-0 left-0 h-full w-1", variantClasses[variant as keyof typeof variantClasses].border)} />
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 pt-4">
         <CardTitle className="text-sm font-medium text-muted-foreground tracking-wide">{title}</CardTitle>
-        <div className={cn("flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 group-hover:scale-110", variantClasses[safeVariant].bg, variantClasses[safeVariant].text)}>
-          <Icon className="h-5 w-5" />
+        <div className={cn("flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 group-hover:scale-110", variantClasses[variant as keyof typeof variantClasses].bg, variantClasses[variant as keyof typeof variantClasses].text)}>
+          {React.createElement(Icon, { className: "h-5 w-5" })}
         </div>
       </CardHeader>
       <CardContent className="pb-4">

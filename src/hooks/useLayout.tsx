@@ -1,5 +1,4 @@
-import React, { React, { useState, useEffect, useCallback } } from 'react';
-;
+import { useState, useEffect, useCallback } from 'react';
 import { useMediaQuery } from './useMediaQuery';
 import { useTheme } from '@/contexts/ThemeContext';
 /**
@@ -55,10 +54,10 @@ export function useLayout() {
     const handleClickOutside = (event) => {
       const sidebar = document.getElementById('sidebar');
       const sidebarToggle = document.getElementById('sidebar-toggle');
-      
+
       if (
-        sidebar && 
-        !sidebar.contains(event.target) && 
+        sidebar &&
+        !sidebar.contains(event.target) &&
         !sidebarToggle?.contains(event.target) &&
         isMobile &&
         sidebarOpen
@@ -99,7 +98,7 @@ export function useLayout() {
     isCollapsed,
     isHovered,
     searchOpen,
-    
+
     // Ações
     toggleTheme,
     toggleSidebar,
@@ -108,7 +107,7 @@ export function useLayout() {
     closeSidebar,
     closeSearch,
     setIsHovered,
-    
+
     // Utilitários
     layoutClasses: {
       sidebar: {

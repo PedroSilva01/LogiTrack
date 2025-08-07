@@ -6,8 +6,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import Checkbox from '@/components/ui/checkbox';
+import Input from '@/components/ui/input';
 const multiSelectVariants = cva(
   'm-1 transition ease-in-out delay-150 hover:-translate-y-1 hover:scale-110 duration-300',
   {
@@ -33,8 +33,8 @@ const MultiSelect = React.forwardRef(
     const handleUnselect = (item) => {
       onChange(selected.filter((i) => i !== item));
     };
-    
-    const filteredOptions = options.filter(option => 
+
+    const filteredOptions = options.filter(option =>
       option.label.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
@@ -75,7 +75,7 @@ const MultiSelect = React.forwardRef(
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-full p-0" align="start">
-           <div className="p-2">
+          <div className="p-2">
             <Input
               placeholder="Pesquisar..."
               value={searchTerm}

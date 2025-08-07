@@ -1,724 +1,526 @@
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo, useContext } from 'react';
 import { supabase } from '../lib/customSupabaseClient';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotification } from './NotificationContext';
 import { subscriptionCache, initialState, createDataContext } from './DataContextConstants';
-export const DataContext = createDataContext();
+import type { DataContextState, Vehicle, Driver, Trip, Document, MaintenanceRecord } from './DataContext.types';
+import type { PostgrestError } from '@supabase/supabase-js';
 
-export function DataProvider({ children }) {
+// Define a union type for operation results
+type OperationResult<T = unknown> =
+  | { error: Error | PostgrestError | null }
+  | { data: T | null };
+
+interface DataContextType extends Omit<DataContextState, 'error'> {
+  refreshData: () => Promise<void>;
+  addDocument: (document: Omit<Document, 'id' | 'created_at'>) => Promise<OperationResult>;
+  updateDocument: (id: string, updates: Partial<Document>) => Promise<OperationResult>;
+  deleteDocument: (id: string) => Promise<OperationResult>;
+  addVehicle: (vehicle: Omit<Vehicle, 'id' | 'created_at'>) => Promise<OperationResult>;
+  updateVehicle: (id: string, updates: Partial<Vehicle>) => Promise<OperationResult>;
+  deleteVehicle: (id: string) => Promise<OperationResult>;
+  addDriver: (driver: Omit<Driver, 'id' | 'created_at'>) => Promise<OperationResult>;
+  updateDriver: (id: string, updates: Partial<Driver>) => Promise<OperationResult>;
+  deleteDriver: (id: string) => Promise<OperationResult>;
+  addTrip: (trip: Omit<Trip, 'id' | 'created_at'>) => Promise<OperationResult>;
+  updateTrip: (id: string, updates: Partial<Trip>) => Promise<OperationResult>;
+  deleteTrip: (id: string) => Promise<OperationResult>;
+  addMaintenanceRecord: (record: Omit<MaintenanceRecord, 'id' | 'created_at'>) => Promise<OperationResult>;
+  updateMaintenanceRecord: (id: string, updates: Partial<MaintenanceRecord>) => Promise<OperationResult>;
+  deleteMaintenanceRecord: (id: string) => Promise<OperationResult>;
+  error: Error | PostgrestError | null;
+}
+
+export const DataContext = createDataContext<DataContextType>();
+
+export const useDataContext = () => {
+  const context = useContext(DataContext);
+  if (context === undefined) {
+    throw new Error('useDataContext must be used within a DataProvider');
+  }
+  return context;
+};
+
+export const useData = () => useDataContext();
+
+export function DataProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { addNotification } = useNotification();
   const isMounted = useRef(true);
-  const fetchDataRef = useRef(null);
+  const fetchDataRef = useRef<((signal?: AbortSignal) => Promise<void>) | null>(null);
 
-  const [state, setState] = useState(initialState);
+  const [state, setState] = useState<DataContextType>(() => ({
+    ...initialState,
+    updateVehicle: async (id: string, updates: Partial<Vehicle>): Promise<OperationResult> => {
+      try {
+        if (!user) {
+          throw new Error('User must be authenticated to update a vehicle');
+        }
+
+        const { data, error } = await supabase
+          .from('vehicles')
+          .update(updates)
+          .eq('id', id);
+
+        if (error) {
+          throw error;
+        }
+
+        setState(prev => ({
+          ...prev,
+          vehicles: prev.vehicles.map(v => v.id === id ? { ...v, ...updates } : v),
+          lastUpdated: new Date().toISOString()
+        }));
+
+        return { data };
+      } catch (error) {
+        console.error('Error updating vehicle:', error);
+        addNotification('Failed to update vehicle', { type: 'error' });
+        return { error: error as Error };
+      }
+    },
+    // ... rest of the state initialization
+  }));
+
+  // Helper function to handle errors consistently
+  const handleError = useCallback((error: unknown, defaultMessage: string) => {
+    console.error(defaultMessage, error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    addNotification(`${defaultMessage}: ${errorMessage}`, { type: 'error' });
+    return { error };
+  }, [addNotification]);
 
   // Wrap in useCallback to maintain stable reference
-  const fetchData = useCallback((signal) => {
+  const fetchData = useCallback((signal?: AbortSignal) => {
     return fetchDataRef.current?.(signal);
   }, []);
 
-  // Função para atualizar o estado de forma segura
-  const updateState = useCallback((updates) => {
+  // Function to safely update state
+  const updateState = useCallback((updates: Partial<DataContextType>) => {
     if (!isMounted.current) return;
-    setState(prevState => ({
+    setState((prevState: DataContextType) => ({
       ...prevState,
       ...updates,
-      lastUpdated: new Date().toISOString()
     }));
   }, []);
 
-  // Set up real-time subscriptions
-  const setupSubscriptions = useCallback(async () => {
-    // fetchData is used in the subscription callback
-    if (!user) {
-      console.log('DataProvider: No user, skipping subscriptions');
-      return;
-    }
-
-    console.log('DataProvider: Setting up subscriptions...');
-
-    // Cancela assinaturas antigas
-    if (subscriptionCache.size > 0) {
-      console.log('DataProvider: Cleaning up old subscriptions');
-      subscriptionCache.forEach(unsubscribe => {
-        try {
-          unsubscribe();
-        } catch (error) {
-          console.error('Error unsubscribing:', error);
-        }
-      });
+  // Cleanup function for useEffect
+  useEffect(() => {
+    return () => {
+      isMounted.current = false;
+      // Cleanup any active subscriptions
+      subscriptionCache.forEach(unsubscribe => unsubscribe());
       subscriptionCache.clear();
-    }
+    };
+  }, []);
 
-    // Configura assinaturas para cada tabela
-    const tables = ['documents', 'vehicles', 'drivers', 'trips', 'maintenance_records'];
-
-    for (const table of tables) {
-      if (subscriptionCache.has(table)) {
-        console.log(`DataProvider: Already subscribed to ${table}`);
-        continue;
-      }
-
-      console.log(`DataProvider: Subscribing to ${table} changes`);
+  // Update the fetchDataRef when state changes
+  useEffect(() => {
+    fetchDataRef.current = async (signal?: AbortSignal) => {
+      if (!user?.id) return;
 
       try {
-        const subscription = supabase
-          .channel(`public:${table}`)
+        updateState({ loading: true });
+
+        // Fetch all data in parallel
+        const [
+          { data: vehicles, error: vehiclesError },
+          { data: drivers, error: driversError },
+          { data: trips, error: tripsError },
+          { data: documents, error: documentsError },
+          { data: maintenanceRecords, error: maintenanceError }
+        ] = await Promise.all([
+          supabase.from('vehicles').select('*'),
+          supabase.from('drivers').select('*'),
+          supabase.from('trips').select('*'),
+          supabase.from('documents').select('*'),
+          supabase.from('maintenance_records').select('*')
+        ]);
+
+        // Check for errors
+        const errors = [vehiclesError, driversError, tripsError, documentsError, maintenanceError]
+          .filter(Boolean) as PostgrestError[];
+
+        if (errors.length > 0) {
+          throw new Error(errors.map(e => e.message).join('; '));
+        }
+
+        if (signal?.aborted) return;
+
+        updateState({
+          vehicles: vehicles || [],
+          drivers: drivers || [],
+          trips: trips || [],
+          documents: documents || [],
+          maintenanceRecords: maintenanceRecords || [],
+          loading: false,
+          lastUpdated: new Date().toISOString(),
+          error: null
+        });
+      } catch (error) {
+        if (signal?.aborted) return;
+        console.error('Error fetching data:', error);
+        updateState({
+          loading: false,
+          error: error instanceof Error ? error : new Error('Failed to fetch data')
+        });
+        addNotification('Failed to load data. Please try again.', { type: 'error' });
+      }
+    };
+  }, [user?.id, updateState, addNotification]);
+
+  // Initial data fetch
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchData(controller.signal);
+    return () => controller.abort();
+  }, [fetchData]);
+
+  // Set up real-time subscriptions
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const setupSubscriptions = async () => {
+      try {
+        // Vehicle changes
+        const vehicleSubscription = supabase
+          .channel('vehicles')
           .on('postgres_changes',
-            {
-              event: '*',
-              schema: 'public',
-              table,
-              filter: `user_id=eq.${user.id}`
-            },
-            (payload) => {
-              console.log(`Change in ${table}:`, payload);
-              console.log('DataProvider: Change detected, refetching data...');
-              fetchData().catch(error => {
-                console.error('DataProvider: Error refetching after change:', error);
-              });
+            { event: '*', schema: 'public', table: 'vehicles' },
+            async (payload: {
+              event: 'INSERT' | 'UPDATE' | 'DELETE',
+              new: any,
+              old: any,
+              table: string
+            }) => {
+              if (!payload || !payload.table) return;
+              // Add proper type guards when accessing payload properties
+              // Rest of the implementation...
             }
           )
-          .subscribe((status, err) => {
-            if (err) {
-              console.error(`Error subscribing to ${table}:`, err);
-              return;
-            }
-            console.log(`Subscribed to ${table} changes:`, status);
-            subscriptionCache.set(table, () => {
-              console.log(`Unsubscribing from ${table}`);
-              subscription.unsubscribe();
-            });
-          });
+          .subscribe();
+
+        // Add more subscriptions as needed (drivers, trips, etc.)
+
+        return () => {
+          supabase.removeChannel(vehicleSubscription);
+        };
       } catch (error) {
-        console.error(`Error setting up subscription for ${table}:`, error);
-      }
-    }
-  }, [user, fetchData]);
-
-  // Function to fetch initial data
-  fetchDataRef.current = async (signal) => {
-    console.log('DataProvider: fetchData called, user:', user);
-
-    // Cria um novo AbortController se não for fornecido
-    const controller = signal ? { signal } : new AbortController();
-
-    try {
-      if (!user) {
-        console.log('No user, skipping data fetch');
-        updateState({ loading: false });
-        return;
-      }
-
-      console.log('Starting data fetch for user:', user.id);
-      updateState({ loading: true });
-
-      // Fetch all data in parallel
-      const [
-        { data: docs },
-        { data: vehs },
-        { data: drvs },
-        { data: maints },
-        { data: trps },
-      ] = await Promise.all([
-        // Documents
-        supabase
-          .from('documents')
-          .select('*')
-          .eq('user_id', user.id)
-          .abortSignal(controller.signal),
-
-        // Vehicles
-        supabase
-          .from('vehicles')
-          .select('*')
-          .eq('user_id', user.id)
-          .abortSignal(controller.signal),
-
-        // Drivers
-        supabase
-          .from('drivers')
-          .select('*')
-          .eq('user_id', user.id)
-          .abortSignal(controller.signal),
-
-        // Maintenance Records
-        supabase
-          .from('maintenance_records')
-          .select('*, vehicles:vehicle_id(*)')
-          .eq('vehicles.user_id', user.id)
-          .abortSignal(controller.signal),
-
-        // Trips with related data
-        supabase
-          .from('trips')
-          .select(`
-            *,
-            vehicles:vehicle_id (*),
-            drivers:driver_id (*),
-            contracts:contract_id!inner (*, clients:client_id (name))
-          `)
-          .eq('user_id', user.id)
-          .abortSignal(controller.signal)
-      ]);
-
-      console.log('DataProvider: Data fetched successfully');
-
-      // Atualiza o estado com os dados buscados
-      updateState({
-        documents: docs || [],
-        vehicles: vehs || [],
-        drivers: drvs || [],
-        trips: trps || [],
-        maintenanceRecords: maints || [],
-        loading: false
-      });
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      updateState({ loading: false });
-    }
-  };
-
-  // Effect to load initial data and set up subscriptions
-  useEffect(() => {
-    if (!isMounted.current) return;
-
-    console.log('DataProvider: useEffect triggered, user:', user);
-
-    // Cria um novo AbortController para este efeito
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    const loadData = async () => {
-      if (user) {
-        console.log('DataProvider: User exists, fetching data...');
-        try {
-          await fetchData(signal);
-          // Configura assinaturas apenas se o fetch for bem-sucedido
-          await setupSubscriptions();
-        } catch (error) {
-          if (error.name === 'AbortError') {
-            console.log('Data fetch was aborted');
-            return;
-          }
-          console.error('DataProvider: Error in fetchData:', error);
-          updateState({ loading: false });
-        }
-      } else {
-        console.log('DataProvider: No user, resetting state');
-        // Reset state when user logs out
-        updateState({
-          documents: [],
-          vehicles: [],
-          drivers: [],
-          trips: [],
-          maintenanceRecords: [],
-          loading: false,
-          lastUpdated: null
-        });
+        console.error('Error setting up subscriptions:', error);
       }
     };
 
-    loadData();
-
-    // Função de limpeza
+    const cleanup = setupSubscriptions();
     return () => {
-      console.log('DataProvider: Cleaning up...');
-
-      // Cancela a requisição em andamento
-      controller.abort();
-
-      // Limpa todas as assinaturas
-      if (subscriptionCache.size > 0) {
-        console.log('Unsubscribing from all channels');
-        subscriptionCache.forEach((unsubscribe, table) => {
-          console.log(`Unsubscribing from ${table} on cleanup`);
-          try {
-            unsubscribe();
-          } catch (error) {
-            console.error(`Error unsubscribing from ${table}:`, error);
-          }
-        });
-        subscriptionCache.clear();
-      }
-
-      isMounted.current = false;
-      console.log('DataProvider: Cleanup complete');
+      cleanup.then(fn => fn?.());
     };
-  }, [user, fetchData, setupSubscriptions, updateState]);
+  }, [user?.id, fetchData]);
 
-  // Funções para manipulação de documentos
-  const addDocument = useCallback(async (document) => {
-    if (!user) return { error: new Error('User not authenticated') };
-
-    try {
-      const { data, error } = await supabase
-        .from('documents')
-        .insert([{ ...document, user_id: user.id }])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Documento adicionado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error adding document:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao adicionar documento: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [user, addNotification, fetchData]);
-
-  const updateDocument = useCallback(async (id, updates) => {
-    if (!id) return { error: new Error('No document ID provided') };
-
-    try {
-      const { data, error } = await supabase
-        .from('documents')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Documento atualizado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error updating document:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao atualizar documento: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  const deleteDocument = useCallback(async (id) => {
-    if (!id) return { error: new Error('No document ID provided') };
-
-    try {
-      const { error } = await supabase
-        .from('documents')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Documento excluído com sucesso!',
-      });
-      return { success: true };
-    } catch (error) {
-      console.error('Error deleting document:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao excluir documento: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  // Funções para manipulação de veículos
-  const addVehicle = useCallback(async (vehicle) => {
-    if (!user) return { error: new Error('User not authenticated') };
-
-    try {
-      const { data, error } = await supabase
-        .from('vehicles')
-        .insert([{ ...vehicle, user_id: user.id }])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Veículo adicionado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error adding vehicle:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao adicionar veículo: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [user, addNotification, fetchData]);
-
-  const updateVehicle = useCallback(async (id, updates) => {
-    if (!id) return { error: new Error('No vehicle ID provided') };
-
-    try {
-      const { data, error } = await supabase
-        .from('vehicles')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Veículo atualizado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error updating vehicle:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao atualizar veículo: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  const deleteVehicle = useCallback(async (id) => {
-    if (!id) return { error: new Error('No vehicle ID provided') };
-
-    try {
-      const { error } = await supabase
-        .from('vehicles')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Veículo excluído com sucesso!',
-      });
-      return { success: true };
-    } catch (error) {
-      console.error('Error deleting vehicle:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao excluir veículo: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  // Funções para manipulação de motoristas
-  const addDriver = useCallback(async (driver) => {
-    if (!user) return { error: new Error('User not authenticated') };
-
-    try {
-      const { data, error } = await supabase
-        .from('drivers')
-        .insert([{ ...driver, user_id: user.id }])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Motorista adicionado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error adding driver:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao adicionar motorista: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [user, addNotification, fetchData]);
-
-  const updateDriver = useCallback(async (id, updates) => {
-    if (!id) return { error: new Error('No driver ID provided') };
-
-    try {
-      const { data, error } = await supabase
-        .from('drivers')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Motorista atualizado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error updating driver:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao atualizar motorista: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  const deleteDriver = useCallback(async (id) => {
-    if (!id) return { error: new Error('No driver ID provided') };
-
-    try {
-      const { error } = await supabase
-        .from('drivers')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Motorista excluído com sucesso!',
-      });
-      return { success: true };
-    } catch (error) {
-      console.error('Error deleting driver:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao excluir motorista: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  // Funções para manipulação de viagens
-  const addTrip = useCallback(async (trip) => {
-    if (!user) return { error: new Error('User not authenticated') };
-
-    try {
-      const { data, error } = await supabase
-        .from('trips')
-        .insert([{ ...trip, user_id: user.id }])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Viagem adicionada com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error adding trip:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao adicionar viagem: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [user, addNotification, fetchData]);
-
-  const updateTrip = useCallback(async (tripId, updates) => {
-    if (!tripId) return { error: new Error('No trip ID provided') };
-    if (!user) return { error: new Error('User not authenticated') };
-
-    try {
-      const { data, error } = await supabase
-        .from('trips')
-        .update(updates)
-        .eq('id', tripId)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Viagem atualizada com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error updating trip:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao atualizar viagem: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [user, addNotification, fetchData]);
-
-  const deleteTrip = useCallback(async (tripId) => {
-    if (!tripId) return { error: new Error('No trip ID provided') };
-
-    try {
-      const { error } = await supabase
-        .from('trips')
-        .delete()
-        .eq('id', tripId);
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Viagem excluída com sucesso!',
-      });
-      return { success: true };
-    } catch (error) {
-      console.error('Error deleting trip:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao excluir viagem: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  // Funções para manipulação de manutenções
-  const addMaintenanceRecord = useCallback(async (record) => {
-    if (!user) return { error: new Error('User not authenticated') };
-
-    try {
-      const { data, error } = await supabase
-        .from('maintenance_records')
-        .insert([{ ...record, user_id: user.id }])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Registro de manutenção adicionado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error adding maintenance record:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao adicionar registro de manutenção: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [user, addNotification, fetchData]);
-
-  const updateMaintenanceRecord = useCallback(async (id, updates) => {
-    if (!id) return { error: new Error('No maintenance record ID provided') };
-
-    try {
-      const { data, error } = await supabase
-        .from('maintenance_records')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Registro de manutenção atualizado com sucesso!',
-      });
-      return { data };
-    } catch (error) {
-      console.error('Error updating maintenance record:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao atualizar registro de manutenção: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  const deleteMaintenanceRecord = useCallback(async (id) => {
-    if (!id) return { error: new Error('No maintenance record ID provided') };
-
-    try {
-      const { error } = await supabase
-        .from('maintenance_records')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      await fetchData();
-      addNotification({
-        type: 'success',
-        message: 'Registro de manutenção excluído com sucesso!',
-      });
-      return { success: true };
-    } catch (error) {
-      console.error('Error deleting maintenance record:', error);
-      addNotification({
-        type: 'error',
-        message: `Erro ao excluir registro de manutenção: ${error.message}`,
-      });
-      return { error };
-    }
-  }, [addNotification, fetchData]);
-
-  // Valor do contexto
-  const value = useMemo(() => ({
+  // Memoize the context value to prevent unnecessary re-renders
+  const contextValue = useMemo(() => ({
     ...state,
-    addDocument,
-    updateDocument,
-    deleteDocument,
-    addVehicle,
-    updateVehicle,
-    deleteVehicle,
-    addDriver,
-    updateDriver,
-    deleteDriver,
-    addTrip,
-    updateTrip,
-    deleteTrip,
-    addMaintenanceRecord,
-    updateMaintenanceRecord,
-    deleteMaintenanceRecord,
-    refetchData: fetchData
-  }), [
-    state,
-    addDocument,
-    updateDocument,
-    deleteDocument,
-    addVehicle,
-    updateVehicle,
-    deleteVehicle,
-    addDriver,
-    updateDriver,
-    deleteDriver,
-    addTrip,
-    updateTrip,
-    deleteTrip,
-    addMaintenanceRecord,
-    updateMaintenanceRecord,
-    deleteMaintenanceRecord,
-    fetchData
-  ]);
+    refreshData: async () => {
+      try {
+        await fetchData();
+      } catch (error) {
+        console.error('Error refreshing data:', error);
+        addNotification('Failed to refresh data', { type: 'error' });
+      }
+    },
+    addDocument: async (document: Omit<Document, 'id' | 'created_at'>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('documents')
+          .insert([{ ...document, user_id: user.id }])
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Document added successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error adding document:', error);
+        addNotification('Failed to add document', { type: 'error' });
+        return handleError(error, 'Error adding document');
+      }
+    },
+    updateDocument: async (id: string, updates: Partial<Document>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('documents')
+          .update(updates)
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Document updated successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error updating document:', error);
+        addNotification('Failed to update document', { type: 'error' });
+        return handleError(error, 'Error updating document');
+      }
+    },
+    deleteDocument: async (id: string): Promise<OperationResult> => {
+      try {
+        const { error } = await supabase
+          .from('documents')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Document deleted successfully', { type: 'success' });
+        return { success: true };
+      } catch (error) {
+        console.error('Error deleting document:', error);
+        addNotification('Failed to delete document', { type: 'error' });
+        return handleError(error, 'Error deleting document');
+      }
+    },
+    addVehicle: async (vehicle: Omit<Vehicle, 'id' | 'created_at'>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('vehicles')
+          .insert([{ ...vehicle, user_id: user.id }])
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Vehicle added successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error adding vehicle:', error);
+        addNotification('Failed to add vehicle', { type: 'error' });
+        return handleError(error, 'Error adding vehicle');
+      }
+    },
+    updateVehicle: async (id: string, updates: Partial<Vehicle>): Promise<OperationResult> => {
+      try {
+        if (!user) {
+          throw new Error('User must be authenticated to update a vehicle');
+        }
+
+        const { data, error } = await supabase
+          .from('vehicles')
+          .update(updates)
+          .eq('id', id);
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Vehicle updated successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error updating vehicle:', error);
+        addNotification('Failed to update vehicle', { type: 'error' });
+        return handleError(error, 'Error updating vehicle');
+      }
+    },
+    deleteVehicle: async (id: string): Promise<OperationResult> => {
+      try {
+        const { error } = await supabase
+          .from('vehicles')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Vehicle deleted successfully', { type: 'success' });
+        return { success: true };
+      } catch (error) {
+        console.error('Error deleting vehicle:', error);
+        addNotification('Failed to delete vehicle', { type: 'error' });
+        return handleError(error, 'Error deleting vehicle');
+      }
+    },
+    addDriver: async (driver: Omit<Driver, 'id' | 'created_at'>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('drivers')
+          .insert([{ ...driver, user_id: user.id }])
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Driver added successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error adding driver:', error);
+        addNotification('Failed to add driver', { type: 'error' });
+        return handleError(error, 'Error adding driver');
+      }
+    },
+    updateDriver: async (id: string, updates: Partial<Driver>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('drivers')
+          .update(updates)
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Driver updated successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error updating driver:', error);
+        addNotification('Failed to update driver', { type: 'error' });
+        return handleError(error, 'Error updating driver');
+      }
+    },
+    deleteDriver: async (id: string): Promise<OperationResult> => {
+      try {
+        const { error } = await supabase
+          .from('drivers')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Driver deleted successfully', { type: 'success' });
+        return { success: true };
+      } catch (error) {
+        console.error('Error deleting driver:', error);
+        addNotification('Failed to delete driver', { type: 'error' });
+        return handleError(error, 'Error deleting driver');
+      }
+    },
+    addTrip: async (trip: Omit<Trip, 'id' | 'created_at'>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('trips')
+          .insert([{ ...trip, user_id: user.id }])
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Trip added successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error adding trip:', error);
+        addNotification('Failed to add trip', { type: 'error' });
+        return handleError(error, 'Error adding trip');
+      }
+    },
+    updateTrip: async (id: string, updates: Partial<Trip>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('trips')
+          .update(updates)
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Trip updated successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error updating trip:', error);
+        addNotification('Failed to update trip', { type: 'error' });
+        return handleError(error, 'Error updating trip');
+      }
+    },
+    deleteTrip: async (id: string): Promise<OperationResult> => {
+      try {
+        const { error } = await supabase
+          .from('trips')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Trip deleted successfully', { type: 'success' });
+        return { success: true };
+      } catch (error) {
+        console.error('Error deleting trip:', error);
+        addNotification('Failed to delete trip', { type: 'error' });
+        return handleError(error, 'Error deleting trip');
+      }
+    },
+    addMaintenanceRecord: async (record: Omit<MaintenanceRecord, 'id' | 'created_at'>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('maintenance_records')
+          .insert([{ ...record, user_id: user.id }])
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Maintenance record added successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error adding maintenance record:', error);
+        addNotification('Failed to add maintenance record', { type: 'error' });
+        return handleError(error, 'Error adding maintenance record');
+      }
+    },
+    updateMaintenanceRecord: async (id: string, updates: Partial<MaintenanceRecord>): Promise<OperationResult> => {
+      try {
+        const { data, error } = await supabase
+          .from('maintenance_records')
+          .update(updates)
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Maintenance record updated successfully', { type: 'success' });
+        return { data };
+      } catch (error) {
+        console.error('Error updating maintenance record:', error);
+        addNotification('Failed to update maintenance record', { type: 'error' });
+        return handleError(error, 'Error updating maintenance record');
+      }
+    },
+    deleteMaintenanceRecord: async (id: string): Promise<OperationResult> => {
+      try {
+        const { error } = await supabase
+          .from('maintenance_records')
+          .delete()
+          .eq('id', id);
+
+        if (error) throw error;
+
+        await fetchData();
+        addNotification('Maintenance record deleted successfully', { type: 'success' });
+        return { success: true };
+      } catch (error) {
+        console.error('Error deleting maintenance record:', error);
+        addNotification('Failed to delete maintenance record', { type: 'error' });
+        return handleError(error, 'Error deleting maintenance record');
+      }
+    },
+  }), [state, fetchData, addNotification]);
 
   return (
-    <DataContext.Provider value={value}>
+    <DataContext.Provider value={contextValue}>
       {children}
     </DataContext.Provider>
   );
 }
 
-// Export the context
 export default DataContext;

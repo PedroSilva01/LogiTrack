@@ -1,4 +1,4 @@
-import { React, useState, useEffect, useCallback  } from 'react';
+import { React, useState, useEffect, useCallback } from 'react';
 // Final, stable version to fix server crash.
 ;
 import PageWrapper from '@/components/layout/PageWrapper';
@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/use-toast';
 import UserTable from '@/components/settings/UserTable';
 import InviteUserDialog from '@/components/settings/InviteUserDialog';
 import { supabase } from '@/lib/customSupabaseClient';
-import { useAuth } from @/contexts/useAuth;
+import { useAuth } from '@/contexts/useAuth';
 
 const Users = () => {
   const [users, setUsers] = useState([]);
@@ -24,7 +24,7 @@ const Users = () => {
       return;
     }
     setLoading(true);
-    
+
     const { data, error } = await supabase
       .from('profiles')
       .select('id, full_name, role');
@@ -37,13 +37,13 @@ const Users = () => {
       });
       setUsers([]);
     } else if (data) {
-        const usersWithEmail = data.map(profile => ({
-          id: profile.id,
-          name: profile.full_name,
-          email: 'N/A',
-          role: profile.role,
-          status: 'Ativo'
-        }));
+      const usersWithEmail = data.map(profile => ({
+        id: profile.id,
+        name: profile.full_name,
+        email: 'N/A',
+        role: profile.role,
+        status: 'Ativo'
+      }));
       setUsers(usersWithEmail);
     }
     setLoading(false);

@@ -1,11 +1,11 @@
-import React, { React, { useState, useCallback } } from 'react';
-;
+import React, { useState, useCallback } from 'react';
 import Modal from './Modal';
 import Button from './Button';
+
 const useConfirm = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [config, setConfig] = useState(null);
-  
+
   const confirm = useCallback((config) => {
     return new Promise((resolve) => {
       setConfig({
@@ -22,10 +22,10 @@ const useConfirm = () => {
       setIsOpen(true);
     });
   }, []);
-  
+
   const ConfirmDialog = () => {
     if (!config) return null;
-    
+
     const {
       title = 'Confirmação',
       message = 'Tem certeza que deseja continuar?',
@@ -36,7 +36,7 @@ const useConfirm = () => {
       variant = 'primary',
       danger = false,
     } = config;
-    
+
     return (
       <Modal
         isOpen={isOpen}
@@ -67,7 +67,7 @@ const useConfirm = () => {
       </Modal>
     );
   };
-  
+
   return { confirm, ConfirmDialog };
 };
 

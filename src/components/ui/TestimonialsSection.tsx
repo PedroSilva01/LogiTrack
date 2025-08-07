@@ -1,5 +1,4 @@
-import React, { React, { useState, useCallback } } from 'react';
-;
+import { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Card } from '@/components/ui/card';
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react';

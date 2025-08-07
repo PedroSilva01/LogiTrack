@@ -1,17 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { createContext, useContext, useMemo, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useRoutes } from 'react-router-dom';
 import type { Location as RouterLocation, NavigateFunction } from 'react-router-dom';
 import { Toaster as SonnerToaster } from 'sonner';
 import { Toaster as CustomToaster } from '@/components/ui/toaster-new';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { AppRoutes } from './routes';
 import { ErrorBoundary } from '@/components/error';
 import { Suspense } from 'react';
 import { useAccessibility } from '@/components/accessibility/AccessibilityEnhancer';
 import { AuthProvider } from '@/contexts/authContext';
-
+import { getRoutes } from './config/routes';
 
 // Define user type based on your auth implementation
 interface User {
@@ -52,6 +51,7 @@ const App = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { contrast, reduceMotion } = useAccessibility();
+  const routes = useRoutes(getRoutes(null)); // Pass null or actual user object if available
 
   const dataContextValue = useMemo(
     () => ({
@@ -82,18 +82,18 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <DataContext.Provider value={dataContextValue}>
-          <TooltipProvider>
-            <ErrorBoundary>
+        <TooltipProvider>
+          <ErrorBoundary>
+            <DataContext.Provider value={dataContextValue}>
               <Suspense fallback={<div>Loading...</div>}>
-                <AppRoutes />
+                {routes}
               </Suspense>
               <SonnerToaster position="top-right" theme={contrast === 'high' ? 'light' : 'system'} closeButton richColors />
               <CustomToaster />
               <ReactQueryDevtools initialIsOpen={false} />
-            </ErrorBoundary>
-          </TooltipProvider>
-        </DataContext.Provider>
+            </DataContext.Provider>
+          </ErrorBoundary>
+        </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

@@ -1,5 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import type { ReactNode } from 'react';
+interface ModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
+  closeOnOverlayClick?: boolean;
+  closeOnEscape?: boolean;
+  showCloseButton?: boolean;
+  className?: string;
+}
+
 const Modal = ({
   isOpen,
   onClose,
@@ -11,12 +25,12 @@ const Modal = ({
   closeOnEscape = true,
   showCloseButton = true,
   className = '',
-}) => {
+}: ModalProps) => {
   const modalRef = useRef(null);
 
   // Fechar ao pressionar a tecla Escape
   useEffect(() => {
-    const handleEscape = (e) => {
+    const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && closeOnEscape) {
         onClose();
       }
@@ -45,7 +59,7 @@ const Modal = ({
       '2xl': 'max-w-7xl',
       full: 'max-w-full',
     };
-    return sizes[size] || sizes.md;
+    return sizes[size as keyof typeof sizes] || sizes.md;
   };
 
   if (!isOpen) return null;
@@ -57,7 +71,7 @@ const Modal = ({
         <div
           className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
           aria-hidden="true"
-          onClick={closeOnOverlayClick ? onClose : null}
+          onClick={closeOnOverlayClick ? onClose : undefined}
         />
 
         {/* Conteúdo do modal */}

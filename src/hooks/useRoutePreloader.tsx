@@ -1,5 +1,5 @@
-import React, { React, { useCallback, useEffect, useRef } } from 'react';
-;
+import { useCallback, useEffect, useRef } from 'react';
+
 import { useLocation } from 'react-router-dom';
 import { PRELOAD_ROUTES } from '@/config/routes';
 /**

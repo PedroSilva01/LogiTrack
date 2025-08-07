@@ -1,5 +1,4 @@
-import React, { React, { useEffect, useState, useRef } } from 'react';
-;
+import { useEffect, useState } from 'react';
 import { Button } from '../ui/button';
 import { X } from 'lucide-react';
 function ConsentBanner() {
@@ -43,8 +42,8 @@ function ConsentBanner() {
   if (!visible) return null;
 
   return (
-    <div 
-      role="alertdialog" 
+    <div
+      role="alertdialog"
       aria-modal="true"
       aria-live="polite"
       className="fixed bottom-0 left-0 right-0 bg-[#f8fafc] border-t-2 border-primary p-4 shadow-lg z-50"
@@ -55,7 +54,7 @@ function ConsentBanner() {
           <h2 id="cookie-consent-heading" className="text-lg font-semibold text-gray-900">
             Configurações de Cookies
           </h2>
-          <button 
+          <button
             onClick={() => setVisible(false)}
             className="text-gray-900 hover:text-primary"
             aria-label="Fechar banner de cookies"
@@ -63,12 +62,12 @@ function ConsentBanner() {
             <X size={20} />
           </button>
         </div>
-        
+
         {!showSettings ? (
           <>
             <p className="mb-4">
-              Nós utilizamos cookies para melhorar sua experiência. Ao continuar navegando, você concorda com a nossa 
-              <a 
+              Nós utilizamos cookies para melhorar sua experiência. Ao continuar navegando, você concorda com a nossa
+              <a
                 href="/politica-de-privacidade"
                 className="text-primary underline ml-1"
                 target="_blank"
@@ -76,14 +75,14 @@ function ConsentBanner() {
                 aria-label="Abrir política de privacidade em nova janela"
               >
                 Política de Privacidade
-                </a>.
+              </a>.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={handleAcceptAll}>
                 Aceitar todos
               </Button>
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => setShowSettings(true)}
               >
                 Personalizar preferências
@@ -95,42 +94,42 @@ function ConsentBanner() {
             <p className="mb-4">
               Selecione suas preferências de cookies:
             </p>
-            
+
             <div className="space-y-3 mb-4">
               <label className="flex items-center space-x-2">
-                <input 
-                  type="checkbox" 
-                  checked={preferences.necessary} 
+                <input
+                  type="checkbox"
+                  checked={preferences.necessary}
                   disabled
                   className="rounded border-gray-300 text-primary focus:ring-primary"
                 />
                 <span>Cookies necessários (obrigatório)</span>
               </label>
-              
+
               <label className="flex items-center space-x-2">
-                <input 
-                  type="checkbox" 
-                  checked={preferences.analytics} 
-                  onChange={(e) => setPreferences({...preferences, analytics: e.target.checked})}
+                <input
+                  type="checkbox"
+                  checked={preferences.analytics}
+                  onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
                   className="rounded border-gray-300 text-primary focus:ring-primary"
                 />
                 <span>Cookies de análise</span>
               </label>
-              
+
               <label className="flex items-center space-x-2">
-                <input 
-                  type="checkbox" 
-                  checked={preferences.marketing} 
-                  onChange={(e) => setPreferences({...preferences, marketing: e.target.checked})}
+                <input
+                  type="checkbox"
+                  checked={preferences.marketing}
+                  onChange={(e) => setPreferences({ ...preferences, marketing: e.target.checked })}
                   className="rounded border-gray-300 text-primary focus:ring-primary"
                 />
                 <span>Cookies de marketing</span>
               </label>
             </div>
-            
+
             <div className="flex justify-between">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => setShowSettings(false)}
               >
                 Voltar

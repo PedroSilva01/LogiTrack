@@ -1,5 +1,4 @@
-import React, { React, { useEffect, useState } } from 'react';
-w;
+import { useEffect, useState } from 'react';
 
 const Loading = ({ delay = 200, fullScreen = false, message = 'Carregando...' }) => {
   const [show, setShow] = useState(false);

@@ -1,30 +1,30 @@
-import React, { React, { useEffect } } from 'react';
+import { useEffect } from 'react';
 import { useTheme } from '../contexts/ThemeContext';
 const ThemeToggle = () => {
   const { theme, setTheme } = useTheme();
-  
+
   // Efeito para sincronizar o tema com o localStorage e a classe do documento
   useEffect(() => {
     const root = window.document.documentElement;
-    
+
     // Remove todas as classes de tema
     root.classList.remove('light', 'dark');
-    
+
     // Adiciona a classe do tema atual
     root.classList.add(theme);
-    
+
     // Atualiza o atributo data-theme para compatibilidade com outras bibliotecas
     root.setAttribute('data-theme', theme);
-    
+
     // Salva a preferência do tema
     localStorage.setItem('theme', theme);
   }, [theme]);
-  
+
   // Alterna entre os temas claro e escuro
   const toggleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
   };
-  
+
   return (
     <button
       onClick={toggleTheme}

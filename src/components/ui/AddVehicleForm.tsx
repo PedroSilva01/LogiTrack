@@ -1,9 +1,9 @@
-import { React, useState, useEffect  } from 'react';
+import { React, useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Select from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { supabase } from '@/lib/customSupabaseClient';
 import { useAuth } from '@/contexts/useAuth';
@@ -77,7 +77,7 @@ const AddVehicleForm = ({ isOpen, setIsOpen, onAddVehicle }) => {
       toast({ title: "Campos obrigatórios", description: "Selecione o tipo do veículo e um motorista.", variant: "destructive" });
       return;
     }
-    
+
     const validDocuments = documents.filter(d => d.type && d.expiry_date);
 
     onAddVehicle({ vehicle: formData, documents: validDocuments });
@@ -104,19 +104,19 @@ const AddVehicleForm = ({ isOpen, setIsOpen, onAddVehicle }) => {
             <div>
               <Label htmlFor="type">Tipo</Label>
               <Select value={formData.type} onValueChange={(value) => handleSelectChange('type', value)} required>
-                <SelectTrigger><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
-                <SelectContent>
-                  {VEHICLE_TYPES.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
-                </SelectContent>
+                <Select.SelectTrigger><Select.SelectValue placeholder="Selecione o tipo" /></Select.SelectTrigger>
+                <Select.SelectContent>
+                  {VEHICLE_TYPES.map(type => <Select.SelectItem key={type} value={type}>{type}</Select.SelectItem>)}
+                </Select.SelectContent>
               </Select>
             </div>
             <div>
               <Label htmlFor="driver_id">Motorista</Label>
               <Select value={formData.driver_id || ''} onValueChange={(value) => handleSelectChange('driver_id', value)} required>
-                <SelectTrigger><SelectValue placeholder="Selecione um motorista" /></SelectTrigger>
-                <SelectContent>
-                  {availableDrivers.map(driver => <SelectItem key={driver.id} value={driver.id}>{driver.name}</SelectItem>)}
-                </SelectContent>
+                <Select.SelectTrigger><Select.SelectValue placeholder="Selecione um motorista" /></Select.SelectTrigger>
+                <Select.SelectContent>
+                  {availableDrivers.map(driver => <Select.SelectItem key={driver.id} value={driver.id}>{driver.name}</Select.SelectItem>)}
+                </Select.SelectContent>
               </Select>
             </div>
           </div>
@@ -128,10 +128,10 @@ const AddVehicleForm = ({ isOpen, setIsOpen, onAddVehicle }) => {
                 <div key={index} className="flex items-center gap-2 p-2 border rounded-lg">
                   <div className="flex-grow grid grid-cols-2 gap-2">
                     <Select value={doc.type} onValueChange={(value) => handleDocumentChange(index, 'type', value)}>
-                      <SelectTrigger><SelectValue placeholder="Tipo de Documento" /></SelectTrigger>
-                      <SelectContent>
-                        {DOCUMENT_TYPES.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
-                      </SelectContent>
+                      <Select.SelectTrigger><Select.SelectValue placeholder="Tipo de Documento" /></Select.SelectTrigger>
+                      <Select.SelectContent>
+                        {DOCUMENT_TYPES.map(type => <Select.SelectItem key={type} value={type}>{type}</Select.SelectItem>)}
+                      </Select.SelectContent>
                     </Select>
                     <Input type="date" value={doc.expiry_date} onChange={(e) => handleDocumentChange(index, 'expiry_date', e.target.value)} />
                   </div>

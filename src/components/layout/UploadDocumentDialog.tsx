@@ -1,171 +1,321 @@
-import { React, useState, useCallback, useEffect  } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/components/ui/use-toast';
-import { Calendar as CalendarIcon, UploadCloud, Loader2 } from 'lucide-react';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { format, parseISO } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { Loader2 } from 'lucide-react';
+import { format } from 'date-fns';
 import { supabase } from '@/lib/customSupabaseClient';
-import { useAuth } from '@/contexts/useAuth';
-import { formatInTimeZone } from 'date-fns-tz';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useToast } from '@/components/ui/use-toast';
+
+interface Document {
+  id: string;
+  type: string;
+  vehicle_id?: string;
+  driver_id?: string;
+  expiry_date?: string;
+  file_url: string;
+  user_id: string;
+}
+
+interface Driver {
+  id: string;
+  name: string;
+  // Add other driver fields as needed
+}
+
+interface Vehicle {
+  id: string;
+  plate: string;
+  // Add other vehicle fields as needed
+}
+
+interface UploadDocumentDialogProps {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSave: (docData: Document, docId?: string) => Promise<void>;
+  vehicles: Vehicle[];
+  drivers: Driver[];
+  documentToEdit?: Document;
+}
+
 const documentTypes = ["CRLV", "CIPP", "CIV", "INMETRO", "Tacógrafo", "CNH", "MOPP", "ASO", "CTe", "NR 20", "NR 35", "Plaqueta Tara"];
 
-const UploadDocumentDialog = ({ isOpen, setIsOpen, onSave, vehicles, drivers, documentToEdit }) => {
-  const [targetId, setTargetId] = useState('');
-  const [docType, setDocType] = useState('');
-  const [expiryDate, setExpiryDate] = useState(null);
-  const [file, setFile] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+export const UploadDocumentDialog = ({
+  isOpen,
+  onOpenChange,
+  onSave,
+  vehicles,
+  drivers,
+  documentToEdit,
+}: UploadDocumentDialogProps) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const auth = useAuth();
+  const { user } = auth;
+  if (!user) {
+    return null;
+  }
+
+  const [targetId, setTargetId] = useState<string | null>(null);
+  const [docType, setDocType] = useState<string | null>(null);
+  const [expiryDate, setExpiryDate] = useState<Date | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const { toast } = useToast();
-  const { user } = useAuth();
 
   const isDriverDoc = ['CNH', 'MOPP', 'ASO', 'NR 20', 'NR 35'].includes(docType);
   const requiresExpiryDate = docType !== 'Plaqueta Tara';
   const isEditing = !!documentToEdit;
 
+  const generateUUID = () => {
+    if (!user) {
+      return null;
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  };
+
+  const handleExpiryDateChange = useCallback((date: Date | null) => {
+    setExpiryDate(date);
+  }, []);
+
   const resetForm = useCallback(() => {
-    setTargetId('');
-    setDocType('');
+    setTargetId(null);
+    setDocType(null);
     setExpiryDate(null);
     setFile(null);
     setIsLoading(false);
   }, []);
 
   useEffect(() => {
-    if (isEditing) {
+    if (isEditing && documentToEdit) {
       const { type, vehicle_id, driver_id, expiry_date } = documentToEdit;
-      setDocType(type);
-      setTargetId(driver_id || vehicle_id);
+      setDocType(type || '');
+      setTargetId(driver_id || vehicle_id || '');
       if (expiry_date) {
-        setExpiryDate(parseISO(expiry_date));
+        setExpiryDate(new Date(expiry_date));
       }
     } else {
       resetForm();
     }
   }, [documentToEdit, isEditing, resetForm]);
 
-  const handleFileChange = (e) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile && selectedFile.type === 'application/pdf') {
-      setFile(selectedFile);
-    } else {
-      setFile(null);
-      toast({ title: 'Erro', description: 'Por favor, selecione um arquivo PDF.', variant: 'destructive' });
-    }
-  };
-
-  const handleSubmit = async (e) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetId || !docType || (requiresExpiryDate && !expiryDate) || (!isEditing && !file) || !user) {
-      toast({ title: 'Erro de Validação', description: 'Por favor, preencha todos os campos obrigatórios.', variant: 'destructive' });
+
+    if (!file && !isEditing) {
+      toast({
+        title: 'Erro',
+        description: 'Por favor, selecione um arquivo PDF',
+        variant: 'destructive',
+      });
       return;
     }
+
+    if (!docType) {
+      toast({
+        title: 'Erro',
+        description: 'Por favor, selecione o tipo de documento',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (!targetId) {
+      toast({
+        title: 'Erro',
+        description: 'Por favor, selecione um veículo ou motorista',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (requiresExpiryDate && !expiryDate) {
+      toast({
+        title: 'Erro',
+        description: 'Por favor, selecione a data de vencimento',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (!user) {
+      toast({
+        title: 'Erro',
+        description: 'Usuário não autenticado',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      let file_url = documentToEdit?.file_url;
-
-      if (file) {
-        const fileExt = file.name.split('.').pop();
-        const fileName = `${Math.random()}.${fileExt}`;
-        const filePath = `${user.id}/${Date.now()}-${fileName}`;
-
-        const { error: uploadError } = await supabase.storage
+      if (!isEditing) {
+        const { data: fileData, error: fileError } = await supabase.storage
           .from('documents')
-          .upload(filePath, file);
+          .upload(`documents/${docData.id}`, file!, {
+            contentType: 'application/pdf',
+            cacheControl: '3600',
+            upsert: false,
+          });
 
-        if (uploadError) throw uploadError;
+        if (fileError) throw fileError;
 
-        const { data } = supabase.storage.from('documents').getPublicUrl(filePath);
-        file_url = data.publicUrl;
+        if (fileError) throw fileError;
+        if (!fileData) throw new Error('Erro ao fazer upload do arquivo');
+
+        const { data: fileUrlData, error: urlError } = await supabase.storage
+          .from('documents')
+          .getPublicUrl(`documents/${docData.id}`);
+
+        if (urlError) throw urlError;
+
+        const file_url = fileUrlData.publicUrl;
+
+        const docData: Document = {
+          id: documentToEdit?.id || generateUUID(),
+          type: docType || '',
+          vehicle_id: !isDriverDoc ? (targetId || '') : null,
+          driver_id: isDriverDoc ? (targetId || '') : null,
+          expiry_date: requiresExpiryDate ? expiryDate ? format(expiryDate, 'yyyy-MM-dd') : null : null,
+          file_url: file_url,
+          user_id: user.id,
+        };
+
+        await onSave(docData);
+        toast({
+          title: 'Sucesso',
+          description: 'Documento adicionado com sucesso',
+        });
+        onOpenChange(false);
+        resetForm();
+      } else {
+        const docData: Document = {
+          id: documentToEdit?.id || generateUUID(),
+          vehicle_id: !isDriverDoc ? targetId : null,
+          driver_id: isDriverDoc ? targetId : null,
+          type: docType,
+          expiry_date: requiresExpiryDate ? expiryDate ? format(expiryDate, 'yyyy-MM-dd') : null : null,
+          file_url: documentToEdit?.file_url || '',
+          user_id: user.id,
+        };
+
+        await onSave(docData, documentToEdit?.id);
+        toast({
+          title: 'Sucesso',
+          description: 'Documento atualizado com sucesso',
+        });
+        onOpenChange(false);
+        resetForm();
       }
-
-      const docData = {
-        vehicle_id: !isDriverDoc ? targetId : null,
-        driver_id: isDriverDoc ? targetId : null,
-        type: docType,
-        expiry_date: requiresExpiryDate ? formatInTimeZone(expiryDate, 'America/Sao_Paulo', 'yyyy-MM-dd') : null,
-        file_url: file_url,
-        user_id: user.id,
-      };
-
-      await onSave(docData, documentToEdit?.id);
-      
-      setIsOpen(false);
     } catch (error) {
-      toast({ title: 'Erro ao salvar documento', description: error.message, variant: 'destructive' });
+      toast({
+        title: 'Erro',
+        description: error instanceof Error ? error.message : 'Erro ao salvar o documento',
+        variant: 'destructive',
+      });
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [targetId, docType, expiryDate, isEditing, file, user, documentToEdit, onSave, isDriverDoc, requiresExpiryDate, toast, onOpenChange, generateUUID]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? 'Editar' : 'Carregar Novo'} Documento</DialogTitle>
-          <DialogDescription>
-            Preencha as informações e anexe o arquivo PDF.
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]">
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
+          <div>
             <div className="space-y-2">
-              <Label htmlFor="docType">Tipo de Documento</Label>
-              <Select onValueChange={setDocType} value={docType}>
-                <SelectTrigger id="docType"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
-                <SelectContent>{documentTypes.map(type => (<SelectItem key={type} value={type}>{type}</SelectItem>))}</SelectContent>
-              </Select>
+              <label htmlFor="doc_type">Tipo de Documento</label>
+              <select
+                value={docType}
+                onChange={(e) => setDocType(e.target.value)}
+              >
+                <option value="">Selecione um tipo de documento</option>
+                {documentTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
             </div>
-            
-            {docType && (
-              <div className="space-y-2">
-                <Label htmlFor="targetId">{isDriverDoc ? 'Motorista' : 'Veículo'}</Label>
-                <Select onValueChange={setTargetId} value={targetId}>
-                  <SelectTrigger id="targetId"><SelectValue placeholder={`Selecione um ${isDriverDoc ? 'motorista' : 'veículo'}`} /></SelectTrigger>
-                  <SelectContent>
-                    {isDriverDoc ? 
-                      drivers.map(d => (<SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)) :
-                      vehicles.map(v => (<SelectItem key={v.id} value={v.id}>{`${v.name} - ${v.plate}`}</SelectItem>))
-                    }
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
             {requiresExpiryDate && (
               <div className="space-y-2">
-                <Label htmlFor="expiryDate">Data de Vencimento</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant={"outline"} className="w-full justify-start text-left font-normal">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {expiryDate ? format(expiryDate, 'PPP', { locale: ptBR }) : <span>Escolha uma data</span>}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={expiryDate} onSelect={setExpiryDate} initialFocus /></PopoverContent>
-                </Popover>
+                <label htmlFor="expiryDate">Data de Vencimento</label>
+                <input
+                  type="date"
+                  value={expiryDate ? format(expiryDate, 'yyyy-MM-dd') : ''}
+                  onChange={(e) => handleExpiryDateChange(new Date(e.target.value))}
+                  disabled={docType === 'Plaqueta Tara'}
+                />
               </div>
             )}
-
             <div className="space-y-2">
-              <Label htmlFor="file-upload">Arquivo PDF {isEditing && "(Opcional)"}</Label>
-              <Input id="file-upload" type="file" accept="application/pdf" onChange={handleFileChange} required={!isEditing}/>
+              <label htmlFor="file">Arquivo</label>
+              <div className="space-y-2">
+                {file ? (
+                  <>
+                    <span className="text-sm text-gray-600 dark:text-gray-400">
+                      {file.name}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setFile(null)}
+                    >
+                      <Loader2 className="h-4 w-4" />
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => inputRef.current?.click()}
+                  >
+                    <Loader2 className="mr-2 h-4 w-4" />
+                    Selecionar arquivo
+                  </Button>
+                )}
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file && file.type === 'application/pdf') {
+                      setFile(file);
+                    } else if (file && file.type !== 'application/pdf') {
+                      toast({
+                        title: 'Erro',
+                        description: 'Por favor, selecione um arquivo PDF',
+                        variant: 'destructive',
+                      });
+                    }
+                  }}
+                  ref={inputRef}
+                />
+              </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancelar</Button>
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
-              Salvar Documento
-            </Button>
-          </DialogFooter>
         </form>
+        <DialogFooter className="flex justify-end gap-2 w-full">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button
+            type="submit"
+            disabled={isLoading}
+            className="w-full"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {documentToEdit ? 'Atualizando' : 'Fazendo Upload'}
+              </>
+            ) : (
+              documentToEdit ? 'Atualizar' : 'Fazer Upload'
+            )}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -1,10 +1,10 @@
-import React, { React, { useState, useEffect } } from 'react';
+import { useState, useEffect } from 'react';
 ;
 import { useAuth } from '@/contexts/useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, User, Phone, Building, MapPin, Save, AlertCircle } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -27,7 +27,7 @@ const ProfilePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isAvatarLoading, setIsAvatarLoading] = useState(false);
   const { toast } = useToast();
-  
+
   // Initialize form with react-hook-form and zod
   const {
     register,
@@ -66,7 +66,7 @@ const ProfilePage = () => {
     }
 
     setIsLoading(true);
-    
+
     try {
       await updateProfile({
         data: {
@@ -76,12 +76,12 @@ const ProfilePage = () => {
           address: data.address,
         },
       });
-      
+
       toast({
         title: 'Perfil atualizado',
         description: 'Suas informações foram salvas com sucesso.',
       });
-      
+
       setIsEditing(false);
     } catch (error) {
       console.error('Error updating profile:', error);
@@ -101,13 +101,13 @@ const ProfilePage = () => {
     if (!file) return;
 
     setIsAvatarLoading(true);
-    
+
     try {
       // In a real app, you would upload the file to a storage service
       // and then update the user's avatar URL in the database
       // This is a simplified example
       await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate upload
-      
+
       toast({
         title: 'Foto atualizada',
         description: 'Sua foto de perfil foi atualizada com sucesso.',
@@ -137,7 +137,7 @@ const ProfilePage = () => {
       <Helmet>
         <title>Meu Perfil | Fontenele Log</title>
       </Helmet>
-      
+
       <div className="max-w-4xl mx-auto">
         <div className="flex flex-col md:flex-row gap-8">
           {/* Left column - Avatar */}
@@ -149,17 +149,17 @@ const ProfilePage = () => {
               <CardContent className="flex flex-col items-center">
                 <div className="relative group">
                   <Avatar className="h-32 w-32">
-                    <AvatarImage 
-                      src={user.user_metadata?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.user_metadata?.full_name || user.email)}&background=4f46e5&color=fff`} 
+                    <AvatarImage
+                      src={user.user_metadata?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.user_metadata?.full_name || user.email)}&background=4f46e5&color=fff`}
                       alt={user.user_metadata?.full_name || 'User'}
                     />
                     <AvatarFallback>
                       <User className="h-16 w-16" />
                     </AvatarFallback>
                   </Avatar>
-                  
+
                   {isEditing && (
-                    <label 
+                    <label
                       className="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                       htmlFor="avatar-upload"
                     >
@@ -175,18 +175,18 @@ const ProfilePage = () => {
                     </label>
                   )}
                 </div>
-                
+
                 <div className="mt-4 text-center">
                   <h2 className="text-xl font-semibold">{user.user_metadata?.full_name || 'Usuário'}</h2>
                   <p className="text-sm text-muted-foreground">{user.email}</p>
-                  
+
                   {user.user_metadata?.role && (
                     <span className="inline-block mt-2 px-3 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full">
                       {user.user_metadata.role === 'admin' ? 'Administrador' : 'Usuário'}
                     </span>
                   )}
                 </div>
-                
+
                 <div className="mt-6 w-full">
                   <div className="space-y-2">
                     <div className="flex items-center text-sm text-muted-foreground">
@@ -206,7 +206,7 @@ const ProfilePage = () => {
               </CardContent>
             </Card>
           </div>
-          
+
           {/* Right column - Profile form */}
           <div className="md:w-2/3">
             <Card>
@@ -219,16 +219,16 @@ const ProfilePage = () => {
                     </CardDescription>
                   </div>
                   {!isEditing ? (
-                    <Button 
-                      variant="outline" 
+                    <Button
+                      variant="outline"
                       onClick={() => setIsEditing(true)}
                     >
                       Editar Perfil
                     </Button>
                   ) : (
                     <div className="space-x-2">
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         onClick={() => {
                           reset();
                           setIsEditing(false);
@@ -237,7 +237,7 @@ const ProfilePage = () => {
                       >
                         Cancelar
                       </Button>
-                      <Button 
+                      <Button
                         onClick={handleSubmit(onSubmit)}
                         disabled={!isDirty || isLoading}
                       >
@@ -257,15 +257,15 @@ const ProfilePage = () => {
                   )}
                 </div>
               </CardHeader>
-              
+
               <CardContent>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <Label htmlFor="fullName">Nome Completo</Label>
-                      <Input 
-                        id="fullName" 
-                        placeholder="Seu nome completo" 
+                      <Input
+                        id="fullName"
+                        placeholder="Seu nome completo"
                         disabled={!isEditing}
                         {...register('fullName')}
                         className={errors.fullName ? 'border-red-500' : ''}
@@ -277,13 +277,13 @@ const ProfilePage = () => {
                         </p>
                       )}
                     </div>
-                    
+
                     <div className="space-y-2">
                       <Label htmlFor="email">E-mail</Label>
-                      <Input 
-                        id="email" 
-                        type="email" 
-                        placeholder="seu@email.com" 
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="seu@email.com"
                         disabled={!isEditing}
                         {...register('email')}
                         className={errors.email ? 'border-red-500' : ''}
@@ -295,12 +295,12 @@ const ProfilePage = () => {
                         </p>
                       )}
                     </div>
-                    
+
                     <div className="space-y-2">
                       <Label htmlFor="phone">Telefone</Label>
-                      <Input 
-                        id="phone" 
-                        placeholder="(00) 00000-0000" 
+                      <Input
+                        id="phone"
+                        placeholder="(00) 00000-0000"
                         disabled={!isEditing}
                         {...register('phone')}
                         className={errors.phone ? 'border-red-500' : ''}
@@ -312,59 +312,59 @@ const ProfilePage = () => {
                         </p>
                       )}
                     </div>
-                    
+
                     <div className="space-y-2">
                       <Label htmlFor="company">Empresa</Label>
-                      <Input 
-                        id="company" 
-                        placeholder="Sua empresa" 
+                      <Input
+                        id="company"
+                        placeholder="Sua empresa"
                         disabled={!isEditing}
                         {...register('company')}
                       />
                     </div>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="address">Endereço</Label>
-                    <Input 
-                      id="address" 
-                      placeholder="Seu endereço completo" 
+                    <Input
+                      id="address"
+                      placeholder="Seu endereço completo"
                       disabled={!isEditing}
                       {...register('address')}
                     />
                   </div>
-                  
+
                   {isEditing && (
                     <div className="pt-4 border-t">
                       <h3 className="text-sm font-medium mb-3">Alterar Senha</h3>
                       <div className="space-y-4">
                         <div className="space-y-2">
                           <Label htmlFor="currentPassword">Senha Atual</Label>
-                          <Input 
-                            id="currentPassword" 
-                            type="password" 
-                            placeholder="Sua senha atual" 
+                          <Input
+                            id="currentPassword"
+                            type="password"
+                            placeholder="Sua senha atual"
                             disabled={isLoading}
                           />
                         </div>
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <Label htmlFor="newPassword">Nova Senha</Label>
-                            <Input 
-                              id="newPassword" 
-                              type="password" 
-                              placeholder="Nova senha" 
+                            <Input
+                              id="newPassword"
+                              type="password"
+                              placeholder="Nova senha"
                               disabled={isLoading}
                             />
                           </div>
-                          
+
                           <div className="space-y-2">
                             <Label htmlFor="confirmPassword">Confirmar Nova Senha</Label>
-                            <Input 
-                              id="confirmPassword" 
-                              type="password" 
-                              placeholder="Confirme a nova senha" 
+                            <Input
+                              id="confirmPassword"
+                              type="password"
+                              placeholder="Confirme a nova senha"
                               disabled={isLoading}
                             />
                           </div>
@@ -375,7 +375,7 @@ const ProfilePage = () => {
                 </form>
               </CardContent>
             </Card>
-            
+
             {/* Danger Zone */}
             <Card className="mt-6 border-red-200 dark:border-red-900/50">
               <CardHeader>

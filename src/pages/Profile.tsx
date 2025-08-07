@@ -1,7 +1,7 @@
-import { React, useState, useEffect  } from 'react';
+import { React, useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/useAuth';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -32,16 +32,16 @@ const Profile = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    
+
     try {
       // Here you would typically update the user's profile in your database
       // For example, using Supabase:
       // const { error } = await supabase.auth.updateUser({
       //   data: { full_name: formData.full_name }
       // });
-      
+
       // if (error) throw error;
-      
+
       toast({
         title: "Perfil atualizado",
         description: "Suas informações foram salvas com sucesso.",
@@ -93,10 +93,10 @@ const Profile = () => {
                     <AvatarFallback>
                       {formData.full_name
                         ? formData.full_name
-                            .split(' ')
-                            .map((n) => n[0])
-                            .join('')
-                            .toUpperCase()
+                          .split(' ')
+                          .map((n) => n[0])
+                          .join('')
+                          .toUpperCase()
                         : 'US'}
                     </AvatarFallback>
                   </Avatar>

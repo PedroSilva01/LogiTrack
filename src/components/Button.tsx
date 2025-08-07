@@ -1,7 +1,23 @@
-import React, { React, { forwardRef } } from 'react';
-;
+import { forwardRef } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { twMerge } from 'tailwind-merge';
-const Button = forwardRef(({
+
+type ButtonVariant = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'outline' | 'ghost' | 'link';
+type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  children: ReactNode;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  startIcon?: ReactNode;
+  endIcon?: ReactNode;
+  loading?: boolean;
+  disabled?: boolean;
+  className?: string;
+}
+
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
   children,
   variant = 'primary',
   size = 'md',
@@ -14,7 +30,7 @@ const Button = forwardRef(({
   ...props
 }, ref) => {
   // Variantes de estilo
-  const variants = {
+  const variants: Record<ButtonVariant, string> = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500',
     secondary: 'bg-gray-200 text-gray-800 hover:bg-gray-300 focus:ring-gray-500 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600',
     success: 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-500',
@@ -29,7 +45,7 @@ const Button = forwardRef(({
   };
 
   // Tamanhos
-  const sizes = {
+  const sizes: Record<ButtonSize, string> = {
     xs: 'px-2.5 py-1.5 text-xs',
     sm: 'px-3 py-1.5 text-sm',
     md: 'px-4 py-2 text-sm',
@@ -39,7 +55,7 @@ const Button = forwardRef(({
 
   // Classes base
   const baseClasses = 'inline-flex items-center justify-center rounded-md font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors duration-200';
-  
+
   // Classes condicionais
   const buttonClasses = twMerge(
     baseClasses,

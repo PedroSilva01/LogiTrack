@@ -1,5 +1,4 @@
-import React, { React, { useState, useCallback } } from 'react';
-;
+import { useState, useCallback } from 'react';
 import { handleApiError } from '@/utils/errorHandler';
 /**
  * Custom hook for handling API calls with loading and error states
@@ -29,24 +28,24 @@ const useApi = (apiCall, options = {}) => {
   const execute = useCallback(async (...args) => {
     setLoading(true);
     setError(null);
-    
+
     try {
       const result = await apiCall(...args);
       setData(result);
-      
+
       if (onSuccess) {
         onSuccess(result);
       }
-      
+
       return result;
     } catch (err) {
       const apiError = handleApiError(err, 'API call failed');
       setError(apiError);
-      
+
       if (onError) {
         onError(apiError);
       }
-      
+
       throw apiError;
     } finally {
       setLoading(false);

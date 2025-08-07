@@ -1,5 +1,4 @@
 import { useState } from 'react';
-;
 import { Outlet, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { DocumentTitle } from '@/components/accessibility/AccessibilityEnhancer';
@@ -13,7 +12,7 @@ const ProtectedLayout = () => {
   const location = useLocation();
 
   // Redirect to login if not authenticated
-  if (loading) {
+  if (isLoading) {
     return (
       <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh">
         <CircularProgress />

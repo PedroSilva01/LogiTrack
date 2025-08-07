@@ -3,9 +3,9 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/customSupabaseClient';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import Input from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
@@ -30,7 +30,7 @@ export function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isValidToken, setIsValidToken] = useState<boolean | null>(null);
   const { toast } = useToast();
-  
+
   const {
     register,
     handleSubmit,
@@ -43,18 +43,18 @@ export function ResetPasswordPage() {
   useEffect(() => {
     const checkToken = async () => {
       const token = searchParams.get('token');
-      
+
       if (!token) {
         setIsValidToken(false);
         return;
       }
-      
+
       try {
         const { error } = await supabase.auth.verifyOtp({
           token_hash: token,
           type: 'recovery',
         });
-        
+
         if (error) throw error;
         setIsValidToken(true);
       } catch (error) {
@@ -62,7 +62,7 @@ export function ResetPasswordPage() {
         setIsValidToken(false);
       }
     };
-    
+
     checkToken();
   }, [searchParams]);
 
@@ -70,36 +70,36 @@ export function ResetPasswordPage() {
     try {
       setIsLoading(true);
       const token = searchParams.get('token');
-      
+
       if (!token) {
         throw new Error('Token inválido ou expirado');
       }
-      
+
       // Verify the token first
       const { error: verifyError } = await supabase.auth.verifyOtp({
         token_hash: token,
         type: 'recovery',
       });
-      
+
       if (verifyError) throw verifyError;
-      
+
       // Update the password
       const { error: updateError } = await supabase.auth.updateUser({
         password: data.password,
       });
-      
+
       if (updateError) throw updateError;
-      
+
       toast({
         title: 'Senha alterada com sucesso!',
         description: 'Sua senha foi atualizada com sucesso. Você será redirecionado para o login.',
       });
-      
+
       // Redirect to login after a short delay
       setTimeout(() => {
         navigate('/login');
       }, 2000);
-      
+
     } catch (error) {
       console.error('Error resetting password:', error);
       toast({

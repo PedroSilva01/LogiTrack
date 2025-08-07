@@ -1,5 +1,15 @@
 import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
-const ThemeContext = createContext();
+
+// Define ThemeContext type
+interface ThemeContextType {
+  theme: string;
+  resolvedTheme: string;
+  setTheme: (theme: string) => void;
+  toggleTheme: () => void;
+  isDark: boolean;
+}
+
+const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 // Helper function to safely access localStorage
 const safeLocalStorage = {
@@ -35,6 +45,8 @@ const safeLocalStorage = {
  * ThemeProvider component that manages the application's theme state and persistence.
  * Optimized to prevent unnecessary re-renders.
  */
+export type { ThemeContextType };
+
 export function ThemeProvider({
   children,
   defaultTheme = 'light',
@@ -207,7 +219,7 @@ export function ThemeProvider({
  * @returns {Object} Theme context with theme, resolvedTheme, setTheme, toggleTheme, and isDark
  * @throws {Error} If used outside of ThemeProvider
  */
-export function useTheme() {
+export function useTheme(): ThemeContextType {
   const context = useContext(ThemeContext);
   if (!context) {
     throw new Error('useTheme must be used within a ThemeProvider');

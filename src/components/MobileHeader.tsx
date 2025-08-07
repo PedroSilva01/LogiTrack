@@ -1,5 +1,4 @@
-import React, { React, { useState } } from 'react';
-;
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 const navigation = [
@@ -33,7 +32,7 @@ const MobileHeader = () => {
             <div className="flex items-center">
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">Contratos App</h1>
             </div>
-            
+
             <div className="flex items-center">
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -90,7 +89,7 @@ const MobileHeader = () => {
                   </Link>
                 );
               })}
-              
+
               <div className="pt-4 pb-3 border-t border-gray-200 dark:border-gray-700">
                 <div className="flex items-center px-5">
                   <div className="flex-shrink-0">

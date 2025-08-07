@@ -1,27 +1,27 @@
-import React, { React, { useEffect, useState, useCallback } } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { XMarkIcon } from '@heroicons/react/20/solid';
-const Alert = ({ 
-  type = 'info', 
-  message, 
-  title, 
-  onClose, 
-  autoClose = false, 
+const Alert = ({
+  type = 'info',
+  message,
+  title,
+  onClose,
+  autoClose = false,
   autoCloseDuration = 5000,
   className = ''
 }) => {
   const [isOpen, setIsOpen] = useState(true);
-  
+
   // Configura o fechamento automático
   useEffect(() => {
     if (autoClose && isOpen) {
       const timer = setTimeout(() => {
         handleClose();
       }, autoCloseDuration);
-      
+
       return () => clearTimeout(timer);
     }
   }, [autoClose, autoCloseDuration, isOpen, handleClose]);
-  
+
   // Determina as classes com base no tipo de alerta
   const getAlertClasses = () => {
     const baseClasses = 'rounded-md p-4';
@@ -31,10 +31,10 @@ const Alert = ({
       warning: 'bg-yellow-50 dark:bg-yellow-900/30',
       info: 'bg-blue-50 dark:bg-blue-900/30',
     };
-    
+
     return `${baseClasses} ${typeClasses[type] || typeClasses.info} ${className}`.trim();
   };
-  
+
   const getTitleClasses = () => {
     const baseClasses = 'text-sm font-medium';
     const typeClasses = {
@@ -43,10 +43,10 @@ const Alert = ({
       warning: 'text-yellow-800 dark:text-yellow-200',
       info: 'text-blue-800 dark:text-blue-200',
     };
-    
+
     return `${baseClasses} ${typeClasses[type] || typeClasses.info}`;
   };
-  
+
   const getMessageClasses = () => {
     const baseClasses = 'mt-1 text-sm';
     const typeClasses = {
@@ -55,13 +55,13 @@ const Alert = ({
       warning: 'text-yellow-700 dark:text-yellow-300',
       info: 'text-blue-700 dark:text-blue-300',
     };
-    
+
     return `${baseClasses} ${typeClasses[type] || typeClasses.info}`;
   };
-  
+
   const getIcon = () => {
     const iconClasses = 'h-5 w-5';
-    
+
     switch (type) {
       case 'success':
         return (
@@ -89,14 +89,14 @@ const Alert = ({
         );
     }
   };
-  
+
   const handleClose = useCallback(() => {
     setIsOpen(false);
     if (onClose) onClose();
   }, [onClose]);
-  
+
   if (!isOpen) return null;
-  
+
   return (
     <div className={getAlertClasses()}>
       <div className="flex">

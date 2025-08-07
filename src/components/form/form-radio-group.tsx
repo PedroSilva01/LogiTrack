@@ -1,26 +1,28 @@
-import * as React from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-interface FormRadioGroupOption {
+import { Label } from '@/components/ui/label';
+import Radio from '@/components/ui/Radio';
+
+export interface FormRadioGroupOption {
   value: string;
   label: string;
   description?: string;
   disabled?: boolean;
 }
 
-interface FormRadioGroupProps {
+export interface FormRadioGroupProps {
   name: string;
   label?: string;
   labelClassName?: string;
   className?: string;
   containerClassName?: string;
+  description?: string;
   options: FormRadioGroupOption[];
   required?: boolean;
   disabled?: boolean;
   showError?: boolean;
   orientation?: 'horizontal' | 'vertical';
+  onValueChange?: (value: string) => void;
 }
 
 export function FormRadioGroup({
@@ -29,81 +31,75 @@ export function FormRadioGroup({
   labelClassName,
   className,
   containerClassName,
+  description,
   options,
   required,
   disabled,
   showError = true,
   orientation = 'vertical',
-  ...props
+  onValueChange,
 }: FormRadioGroupProps) {
   const {
     control,
     formState: { errors },
   } = useFormContext();
 
-  const error = errors[name];
+  const error = errors?.[name];
+  const hasError = Boolean(error && showError);
 
   return (
     <div className={cn('space-y-2', containerClassName)}>
       {label && (
-        <Label className={labelClassName} required={required}>
+        <Label className={labelClassName}>
           {label}
+          {required && <span className="text-destructive ml-1">*</span>}
         </Label>
       )}
       <Controller
         name={name}
         control={control}
         render={({ field }) => (
-          <RadioGroup
-            value={field.value}
-            onValueChange={field.onChange}
-            disabled={disabled}
+          <div
             className={cn(
               'space-y-2',
-              orientation === 'horizontal' && 'flex flex-wrap gap-4',
+              orientation === 'horizontal' && 'flex flex-row items-center space-x-4',
               className
             )}
-            aria-invalid={error ? 'true' : 'false'}
-            {...props}
           >
             {options.map((option) => (
-              <div
-                key={option.value}
-                className={cn(
-                  'flex items-start space-x-2',
-                  orientation === 'horizontal' && 'flex-1 min-w-[200px]'
-                )}
-              >
-                <RadioGroupItem
+              <div key={option.value} className="flex items-center space-x-2">
+                <Radio
+                  name={name}
                   value={option.value}
-                  id={`${name}-${option.value}`}
+                  checked={field.value === option.value}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                    field.onChange(e);
+                    onValueChange?.(option.value);
+                  }}
                   disabled={option.disabled || disabled}
-                  className="mt-1"
-                />
-                <div className="grid gap-1.5 leading-none">
-                  <Label
-                    htmlFor={`${name}-${option.value}`}
-                    className={cn(
-                      'cursor-pointer font-normal',
-                      (option.disabled || disabled) && 'cursor-not-allowed opacity-70'
-                    )}
-                  >
-                    {option.label}
-                  </Label>
-                  {option.description && (
-                    <p className="text-sm text-muted-foreground">
-                      {option.description}
-                    </p>
+                  required={required}
+                  label={option.label}
+                  labelClassName={cn(
+                    'text-sm font-medium leading-none peer-disabled:cursor-not-allowed',
+                    (option.disabled || disabled) && 'opacity-70 cursor-not-allowed'
                   )}
-                </div>
+                />
+                {option.description && (
+                  <p className="text-sm text-muted-foreground">
+                    {option.description}
+                  </p>
+                )}
               </div>
             ))}
-          </RadioGroup>
+          </div>
         )}
       />
-      {showError && error?.message && (
+      {description && (
+        <p className="text-sm text-muted-foreground">{description}</p>
+      )}
+      {hasError && (
         <p className="text-sm font-medium text-destructive">
-          {error.message.toString()}
+          {error?.message?.toString()}
         </p>
       )}
     </div>

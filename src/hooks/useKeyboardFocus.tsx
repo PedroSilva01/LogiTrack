@@ -1,5 +1,5 @@
-import React, { React, { useEffect } } from 'react';
-;
+import { useEffect } from 'react';
+
 
 /**
  * Hook para gerenciar o foco do teclado e melhorar a acessibilidade

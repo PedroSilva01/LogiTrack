@@ -1,5 +1,4 @@
-import React, { React, { useEffect, useState } } from 'react';
-;
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -9,12 +8,35 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Edit, FileText, Calendar as CalendarIcon, Clock, User, AlertTriangle } from 'lucide-react';
 import { supabase } from '../../lib/customSupabaseClient';
+
+// Define types
+interface Trip {
+  id: string;
+  origin: string;
+  destination: string;
+  status: 'completed' | 'in_progress' | 'pending';
+  planned_start_date: string;
+  planned_end_date: string;
+  actual_end_date: string | null;
+  contract_id: string;
+}
+
+interface Contract {
+  id: string;
+  name: string;
+  client_name: string;
+  start_date: string;
+  end_date: string;
+  sla_days: number;
+  penalty?: string;
+}
+
 export default function ContractDetail() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [contract, setContract] = useState(null);
+  const [contract, setContract] = useState<Contract | null>(null);
   const [loading, setLoading] = useState(true);
-  const [trips, setTrips] = useState([]);
+  const [trips, setTrips] = useState<Trip[]>([]);
   const [loadingTrips, setLoadingTrips] = useState(true);
 
   useEffect(() => {
@@ -60,36 +82,36 @@ export default function ContractDetail() {
     }
   };
 
-  const formatDate = (dateString) => {
+  const formatDate = (dateString: string | null | undefined): string => {
     if (!dateString) return 'N/A';
     return format(new Date(dateString), 'PP', { locale: ptBR });
   };
 
-  const getSLAColor = (trip) => {
+  const getSLAColor = (trip: Trip): string => {
     if (!trip.actual_end_date) return 'bg-blue-100 text-blue-800';
-    
+
     const endDate = new Date(trip.actual_end_date);
     const plannedEndDate = new Date(trip.planned_end_date || trip.planned_start_date);
     const slaDays = contract?.sla_days || 0;
-    
+
     // Add SLA days to planned end date
     const slaDeadline = new Date(plannedEndDate);
     slaDeadline.setDate(slaDeadline.getDate() + slaDays);
-    
+
     return endDate > slaDeadline ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800';
   };
 
-  const isSLAExceeded = (trip) => {
+  const isSLAExceeded = (trip: Trip): boolean => {
     if (!trip.actual_end_date) return false;
-    
+
     const endDate = new Date(trip.actual_end_date);
     const plannedEndDate = new Date(trip.planned_end_date || trip.planned_start_date);
     const slaDays = contract?.sla_days || 0;
-    
+
     // Add SLA days to planned end date
     const slaDeadline = new Date(plannedEndDate);
     slaDeadline.setDate(slaDeadline.getDate() + slaDays);
-    
+
     return endDate > slaDeadline;
   };
 
@@ -149,7 +171,7 @@ export default function ContractDetail() {
                     <span>{contract.client_name || 'N/A'}</span>
                   </div>
                 </div>
-                
+
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground">Nome do Contrato</h3>
                   <div className="flex items-center mt-1">
@@ -158,7 +180,7 @@ export default function ContractDetail() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="space-y-4">
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground">Período do Contrato</h3>
@@ -169,7 +191,7 @@ export default function ContractDetail() {
                     </span>
                   </div>
                 </div>
-                
+
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground">SLA (dias)</h3>
                   <div className="flex items-center mt-1">
@@ -179,7 +201,7 @@ export default function ContractDetail() {
                 </div>
               </div>
             </div>
-            
+
             {contract.penalty && (
               <div className="mt-6">
                 <h3 className="text-sm font-medium text-muted-foreground mb-2">Regras de Penalidade</h3>
@@ -202,8 +224,7 @@ export default function ContractDetail() {
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
               </div>
             ) : trips.length > 0 ? (
-              <div className="border rounded-md
-              ">
+              <div className="border rounded-md">
                 <Table>
                   <TableHeader>
                     <TableRow>

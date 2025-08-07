@@ -1,17 +1,17 @@
-import React, { React, { useState, useMemo, useEffect, useContext } } from 'react';
-;
+import { useState, useMemo, useEffect, useContext } from 'react';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileDown, Loader2, Sparkles } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Select from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/components/ui/use-toast';
 import jsPDF from 'jspdf';
 import { format } from 'date-fns';
 import { DataContext } from '@/contexts/DataContext';
-import AIReportModal from '@/components/reports/AIReportModal';
+import AIReportModal from '@/components/reports/AiReportModal';
 import { supabase } from '@/lib/customSupabaseClient';
+
 const reportTypes = [
   { value: 'documents', label: 'Documentos por Vencimento' },
   { value: 'vehicles', label: 'Frota de Veículos' },
@@ -61,7 +61,7 @@ const Reports = () => {
         return [originDisplay, destinationDisplay, driver ? driver.name : 'N/A', format(new Date(t.trip_date), 'dd/MM/yyyy'), t.status];
       }),
     };
-    
+
     return { headers: reportHeaders[reportType], content: reportContent[reportType] };
   }, [reportType, documents, vehicles, drivers, trips]);
 
@@ -76,12 +76,12 @@ const Reports = () => {
       toast({ title: 'Selecione um tipo de relatório', variant: 'destructive' });
       return;
     }
-    
+
     try {
       if (format === 'xlsx') {
         // Get the data for the current report type
         let reportData = [];
-        
+
         switch (reportType) {
           case 'documents':
             reportData = documents.map(doc => ({
@@ -110,40 +110,40 @@ const Reports = () => {
           default:
             reportData = [];
         }
-        
+
         await generateExcelReport(reportData, reportType);
         toast({ title: 'Sucesso', description: 'Relatório em Excel gerado com sucesso!' });
       } else if (format === 'pdf') {
         // Create a new PDF document
         const doc = new jsPDF();
         const title = reportTypes.find(rt => rt.value === reportType)?.label || 'Relatório';
-        
+
         // Add title
         doc.setFontSize(18);
         doc.text(title, 14, 22);
         doc.setFontSize(11);
         doc.setTextColor(100);
-        
+
         // Add date
         doc.text(`Gerado em: ${new Date().toLocaleString()}`, 14, 32);
-        
+
         // Add a line
         doc.setDrawColor(200);
         doc.line(14, 38, 200, 38);
-        
+
         // Add some space
         doc.setFontSize(10);
         doc.text('Relatório gerado pelo sistema de logística', 14, 50);
-        
+
         // Save the PDF
         doc.save(`relatorio_${reportType}_${new Date().toISOString().split('T')[0]}.pdf`);
-        
+
         toast({ title: 'Sucesso', description: 'Relatório em PDF gerado com sucesso!' });
       }
     } catch (error) {
       console.error('Error exporting report:', error);
-      toast({ 
-        title: 'Erro', 
+      toast({
+        title: 'Erro',
         description: 'Ocorreu um erro ao gerar o relatório.',
         variant: 'destructive'
       });
@@ -171,11 +171,11 @@ const Reports = () => {
       setIsAiReportLoading(false);
     }
   };
-  
+
   if (loading) {
-     return (
+    return (
       <PageWrapper title="Relatórios" description="Gere e exporte relatórios customizados.">
-         <div className="flex justify-center items-center h-64">
+        <div className="flex justify-center items-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       </PageWrapper>
@@ -184,12 +184,12 @@ const Reports = () => {
 
   return (
     <PageWrapper title="Relatórios" description="Gere e exporte relatórios customizados.">
-      <AIReportModal 
-        isOpen={isAiModalOpen} 
-        onClose={() => setIsAiModalOpen(false)} 
-        reportContent={aiReportContent} 
-        isLoading={isAiReportLoading} 
-        error={aiReportError} 
+      <AIReportModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        reportContent={aiReportContent}
+        isLoading={isAiReportLoading}
+        error={aiReportError}
       />
       <Card>
         <CardHeader>
@@ -197,20 +197,23 @@ const Reports = () => {
           <CardDescription>Selecione o tipo de relatório e exporte em PDF, Excel ou gere uma análise com IA.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col sm:flex-row gap-4 items-center">
-          <Select value={reportType} onValueChange={setReportType}>
-            <SelectTrigger className="w-full sm:w-[280px]">
-              <SelectValue placeholder="Selecione o tipo de relatório" />
-            </SelectTrigger>
-            <SelectContent>
-              {reportTypes.map(rt => <SelectItem key={rt.value} value={rt.value}>{rt.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <div className="w-full sm:w-[280px]">
+            <Select
+              id="report-type"
+              name="reportType"
+              value={reportType}
+              onChange={(e) => setReportType(e.target.value)}
+              options={reportTypes}
+              placeholder="Selecione o tipo de relatório"
+              className="w-full"
+            />
+          </div>
           <div className="flex gap-2">
             <Button onClick={() => handleExport('pdf')}><FileDown className="mr-2 h-4 w-4" /> PDF</Button>
             <Button onClick={() => handleExport('xlsx')} variant="outline"><FileDown className="mr-2 h-4 w-4" /> Excel</Button>
-            <Button 
-              onClick={handleGenerateAIReport} 
-              variant="default" 
+            <Button
+              onClick={handleGenerateAIReport}
+              variant="default"
               className="bg-primary/80 hover:bg-primary/70 text-primary-foreground relative group"
               disabled
             >
@@ -225,7 +228,7 @@ const Reports = () => {
           </div>
         </CardContent>
       </Card>
-      
+
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>Pré-visualização do Relatório</CardTitle>
@@ -248,7 +251,7 @@ const Reports = () => {
               </TableBody>
             </Table>
           </div>
-           {previewData.length === 0 && <p className="text-center text-muted-foreground p-4">Nenhum dado para este relatório.</p>}
+          {previewData.length === 0 && <p className="text-center text-muted-foreground p-4">Nenhum dado para este relatório.</p>}
         </CardContent>
       </Card>
     </PageWrapper>
@@ -259,7 +262,7 @@ const Reports = () => {
 const generateExcelReport = async (reportData, reportType) => {
   try {
     const { default: XLSX } = await import('xlsx-js-style');
-    
+
     // Prepare data for the report
     const headers = ['ID', 'Descrição', 'Valor'];
     const content = reportData.map(item => [
@@ -267,21 +270,21 @@ const generateExcelReport = async (reportData, reportType) => {
       item.details || 'Sem descrição',
       `R$ ${(item.value || 0).toFixed(2)}`
     ]);
-    
+
     // Create worksheet
     const worksheet = XLSX.utils.aoa_to_sheet([headers, ...content]);
-    
+
     // Create workbook and add worksheet
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Relatório');
-    
+
     // Generate file name with current date
     const dateStr = new Date().toISOString().split('T')[0];
     const fileName = `relatorio_${reportType}_${dateStr}.xlsx`;
-    
+
     // Save the file
     XLSX.writeFile(workbook, fileName);
-    
+
     return true;
   } catch (error) {
     console.error('Error generating Excel report:', error);

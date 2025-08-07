@@ -1,11 +1,13 @@
 import * as React from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
-import { Checkbox, CheckboxProps } from '@/components/ui/checkbox';
+import { default as Checkbox } from '@/components/ui/checkbox';
+import type { CheckboxProps } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-interface FormCheckboxProps extends Omit<CheckboxProps, 'name'> {
+
+export interface FormCheckboxProps extends Omit<CheckboxProps, 'name'> {
   name: string;
-  label?: string | React.ReactNode;
+  label?: string;
   labelClassName?: string;
   containerClassName?: string;
   description?: string;
@@ -42,8 +44,9 @@ export function FormCheckbox({
           render={({ field }) => (
             <Checkbox
               id={`${name}-${id}`}
+              name={name}
               checked={field.value}
-              onCheckedChange={field.onChange}
+              onChange={field.onChange}
               disabled={disabled}
               className={cn(
                 'mt-0.5',

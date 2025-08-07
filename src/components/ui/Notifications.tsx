@@ -1,7 +1,7 @@
-import React, { React, { useState, useRef, useEffect } } from 'react';
-;
+import { useState, useRef, useEffect } from 'react';
 import { BellIcon } from '@heroicons/react/24/outline';
 import { useNavigate } from 'react-router-dom';
+
 const Notifications = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([
@@ -34,13 +34,13 @@ const Notifications = () => {
     }
   ]);
 
-  const dropdownRef = useRef(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   // Fechar o dropdown ao clicar fora dele
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
@@ -52,15 +52,15 @@ const Notifications = () => {
   }, []);
 
   // Marcar notificação como lida
-  const markAsRead = (id, e) => {
+  const markAsRead = (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    setNotifications(notifications.map(notification => 
+    setNotifications(notifications.map(notification =>
       notification.id === id ? { ...notification, read: true } : notification
     ));
   };
 
   // Marcar todas como lidas
-  const markAllAsRead = (e) => {
+  const markAllAsRead = (e: React.MouseEvent) => {
     e.stopPropagation();
     setNotifications(notifications.map(notification => ({
       ...notification,
@@ -69,7 +69,7 @@ const Notifications = () => {
   };
 
   // Navegar para o link da notificação
-  const handleNotificationClick = (link) => {
+  const handleNotificationClick = (link: string) => {
     navigate(link);
     setIsOpen(false);
   };
@@ -118,19 +118,17 @@ const Notifications = () => {
                 notifications.map((notification) => (
                   <div
                     key={notification.id}
-                    className={`px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${
-                      !notification.read ? 'bg-blue-50 dark:bg-gray-800/50' : ''
-                    }`}
+                    className={`px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer ${!notification.read ? 'bg-blue-50 dark:bg-gray-800/50' : ''
+                      }`}
                     onClick={() => handleNotificationClick(notification.link)}
                   >
                     <div className="flex">
                       <div className="flex-shrink-0">
-                        <div 
-                          className={`h-8 w-8 rounded-full flex items-center justify-center ${
-                            notification.type === 'danger' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' :
+                        <div
+                          className={`h-8 w-8 rounded-full flex items-center justify-center ${notification.type === 'danger' ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' :
                             notification.type === 'warning' ? 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400' :
-                            'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-                          }`}
+                              'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+                            }`}
                         >
                           <BellIcon className="h-4 w-4" />
                         </div>

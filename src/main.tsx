@@ -13,36 +13,35 @@ import { SupabaseAuthProvider } from './contexts/SupabaseAuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { AccessibilityProvider } from '@/components/accessibility/AccessibilityEnhancer';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
 console.log('[main] Iniciando aplicação React');
+
+// Create query client
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+    },
+  },
+});
 
 // Execute environment debug
 logEnvironmentVariables();
 
-// Create router with v7 future flag
-const router = createBrowserRouter(
-  [
-    {
-      path: '/*',
-      element: (
-        <SupabaseAuthProvider>
-          <ThemeProvider>
-            <NotificationProvider>
-              <AccessibilityProvider>
-                <App />
-              </AccessibilityProvider>
-            </NotificationProvider>
-          </ThemeProvider>
-        </SupabaseAuthProvider>
-      ),
-    },
-  ],
+// Create router
+const router = createBrowserRouter([
   {
-    future: {
-      // v7_startTransition is not a valid future flag
-      v7_relativeSplatPath: true,
-    } as const,
-  }
-);
+    path: '/*',
+    element: <App />,
+  },
+], {
+  future: {
+    v7_relativeSplatPath: true,
+  } as const,
+});
 
 // Function to handle errors that occur outside of React components
 const handleGlobalError = (event: ErrorEvent) => {
@@ -58,7 +57,7 @@ window.addEventListener('unhandledrejection', (event) => {
 });
 
 // Import Supabase
-import { supabase } from './supabase.js';
+import { supabase } from './lib/customSupabaseClient';
 // Add listener to check session when window gains focus
 window.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
@@ -80,13 +79,26 @@ if (!rootElement) {
 // Initialize the app
 const root = createRoot(rootElement);
 
+// Create app with all providers
+const AppWithProviders = () => (
+  <QueryClientProvider client={queryClient}>
+    <SupabaseAuthProvider>
+      <ThemeProvider>
+        <NotificationProvider>
+          <AccessibilityProvider>
+            <RouterProvider router={router} />
+          </AccessibilityProvider>
+        </NotificationProvider>
+      </ThemeProvider>
+    </SupabaseAuthProvider>
+  </QueryClientProvider>
+);
+
 // Render the app
 root.render(
   <StrictMode>
     <HelmetProvider>
-      <ThemeProvider>
-        <RouterProvider router={router} />
-      </ThemeProvider>
+      <AppWithProviders />
     </HelmetProvider>
   </StrictMode>
 );
