@@ -1,7 +1,16 @@
 import { type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
-const PageWrapper = ({ 
+
+interface PageWrapperProps {
+  title: string;
+  description: string;
+  children: ReactNode;
+  actions?: ReactNode;
+  gridLayout?: boolean;
+}
+
+const PageWrapper: React.FC<PageWrapperProps> = ({ 
   title, 
   description, 
   children, 

@@ -7,7 +7,7 @@ import Select from '@/components/ui/select';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
 // Types
-type DocumentStatus = 'ok' | 'warning' | 'destructive';
+type DocumentStatus = 'success' | 'warning' | 'destructive';
 
 interface Document {
   id: string;
@@ -62,7 +62,7 @@ interface DocumentAlertsProps {
 }
 
 const COLORS = {
-  ok: '#22c55e',
+  success: '#22c55e',
   warning: '#f59e0b',
   destructive: '#ef4444',
 } as const;
@@ -80,7 +80,7 @@ const DocumentAlerts = ({ documents, vehicles, drivers }: DocumentAlertsProps) =
 
     if (diffDays < 0) return { label: 'Vencido', variant: 'destructive', days: diffDays };
     if (diffDays <= 30) return { label: 'Vence em breve', variant: 'warning', days: diffDays };
-    return { label: 'OK', variant: 'ok', days: diffDays };
+    return { label: 'Válido', variant: 'success', days: diffDays };
   };
 
   const allOwners = useMemo<Owner[]>(() => {
@@ -126,18 +126,18 @@ const DocumentAlerts = ({ documents, vehicles, drivers }: DocumentAlertsProps) =
     return allAlerts.filter((alert: DocumentAlert) => {
       const typeMatch = filterType === 'all' || alert.type === filterType;
       const ownerMatch = filterOwner === 'all' || alert.ownerId === filterOwner;
-      const isAlert = alert.status.variant !== 'ok';
+      const isAlert = alert.status.variant !== 'success';
       return typeMatch && ownerMatch && isAlert;
     });
   }, [allAlerts, filterType, filterOwner]);
 
   const chartData = useMemo<ChartData[]>(() => {
-    const stats = { ok: 0, warning: 0, destructive: 0 };
+    const stats = { success: 0, warning: 0, destructive: 0 };
     allAlerts.forEach((alert: DocumentAlert) => {
       stats[alert.status.variant]++;
     });
     return [
-      { name: 'OK', value: stats.ok, color: COLORS.ok },
+      { name: 'Válido', value: stats.success, color: COLORS.success },
       { name: 'Vence em Breve', value: stats.warning, color: COLORS.warning },
       { name: 'Vencido', value: stats.destructive, color: COLORS.destructive },
     ].filter((item: ChartData) => item.value > 0);

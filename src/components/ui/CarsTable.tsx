@@ -1,12 +1,10 @@
-import { type ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent } from '@/components/ui/card';
 import { MoreHorizontal, Route, Link2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import VehicleStatusEditor from '@/components/vehicles/VehicleStatusEditor';
-import { Link } from 'react-router-dom';
+import VehicleStatusEditor from '@/components/ui/VehicleStatusEditor';
 const CarsTable = ({ vehicles, drivers, onCreateTrip, onEditLink, onUpdateVehicle, onDriverClick, onLinkDriver }) => {
 
   return (
@@ -30,7 +28,7 @@ const CarsTable = ({ vehicles, drivers, onCreateTrip, onEditLink, onUpdateVehicl
                   <TableCell className="font-medium">{vehicle.name} <span className="text-muted-foreground">({vehicle.plate})</span></TableCell>
                   <TableCell>
                     {driver ? (
-                      <button onClick={(e) => {e.stopPropagation(); onDriverClick(driver.id)}} className="flex items-center gap-2 cursor-pointer hover:underline">
+                      <button onClick={(e) => { e.stopPropagation(); onDriverClick(driver.id) }} className="flex items-center gap-2 cursor-pointer hover:underline">
                         <Avatar className="h-8 w-8">
                           <AvatarImage src={driver.avatar_url} alt={driver.name} />
                           <AvatarFallback>{driver.name.charAt(0)}</AvatarFallback>
@@ -46,7 +44,7 @@ const CarsTable = ({ vehicles, drivers, onCreateTrip, onEditLink, onUpdateVehicl
                     <VehicleStatusEditor vehicle={vehicle} onUpdateVehicle={onUpdateVehicle} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm" onClick={(e) => {e.stopPropagation(); onCreateTrip(vehicle);}} disabled={!driver || vehicle.status !== 'Disponível'}>
+                    <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); onCreateTrip(vehicle); }} disabled={!driver || vehicle.status !== 'Disponível'}>
                       <Route className="mr-2 h-4 w-4" />
                       Criar Viagem
                     </Button>

@@ -1,10 +1,24 @@
 import { createContext, useContext } from 'react';
-import type { DataContextType, Vehicle, Driver, Trip, Document, MaintenanceRecord } from './DataContext.types';
+import type { 
+  DataContextType, 
+  Vehicle, 
+  Driver, 
+  Trip, 
+  Document, 
+  MaintenanceRecord, 
+  OperationResult
+} from './DataContext.types';
 
 // Cache for active subscriptions
 export const subscriptionCache = new Map<string, () => void>();
 
+const defaultOperationResult = <T,>(errorMessage: string = 'Not implemented'): OperationResult<T> => ({
+  data: null,
+  error: new Error(errorMessage)
+});
+
 export const initialState: DataContextType = {
+  // State
   documents: [],
   vehicles: [],
   drivers: [],
@@ -13,14 +27,34 @@ export const initialState: DataContextType = {
   loading: true,
   lastUpdated: null,
   error: null,
-  updateVehicle: async () => { },
-  updateDriver: async () => { },
-  updateTrip: async () => { },
-  addDocument: async () => ({} as any),
-  updateDocument: async () => ({} as any),
-  addMaintenanceRecord: async () => ({} as any),
-  updateMaintenanceRecord: async () => ({} as any),
-  refreshData: async () => { }
+  
+  // Vehicle methods
+  addVehicle: async () => defaultOperationResult<Vehicle>('addVehicle not implemented'),
+  updateVehicle: async () => defaultOperationResult<Vehicle>('updateVehicle not implemented'),
+  deleteVehicle: async () => defaultOperationResult<void>('deleteVehicle not implemented'),
+  
+  // Driver methods
+  addDriver: async () => defaultOperationResult<Driver>('addDriver not implemented'),
+  updateDriver: async () => defaultOperationResult<Driver>('updateDriver not implemented'),
+  deleteDriver: async () => defaultOperationResult<void>('deleteDriver not implemented'),
+  
+  // Trip methods
+  addTrip: async () => defaultOperationResult<Trip>('addTrip not implemented'),
+  updateTrip: async () => defaultOperationResult<Trip>('updateTrip not implemented'),
+  deleteTrip: async () => defaultOperationResult<void>('deleteTrip not implemented'),
+  
+  // Document methods
+  addDocument: async () => defaultOperationResult<Document>('addDocument not implemented'),
+  updateDocument: async () => defaultOperationResult<Document>('updateDocument not implemented'),
+  deleteDocument: async () => defaultOperationResult<void>('deleteDocument not implemented'),
+  
+  // Maintenance Record methods
+  addMaintenanceRecord: async () => defaultOperationResult<MaintenanceRecord>('addMaintenanceRecord not implemented'),
+  updateMaintenanceRecord: async () => defaultOperationResult<MaintenanceRecord>('updateMaintenanceRecord not implemented'),
+  deleteMaintenanceRecord: async () => defaultOperationResult<void>('deleteMaintenanceRecord not implemented'),
+  
+  // Other methods
+  refreshData: async () => { return; }
 };
 
 export function createDataContext<T>() {

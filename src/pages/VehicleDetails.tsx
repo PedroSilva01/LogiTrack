@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-;
 import { useParams } from 'react-router-dom';
 import PageWrapper from '@/components/layout/PageWrapper';
 import { supabase } from '@/lib/customSupabaseClient';
@@ -7,21 +6,44 @@ import { useAuth } from '@/contexts/useAuth';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, User } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { TabsContent } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { StatusBadge } from '@/components/ui/status-badge';
-import VehicleDocuments from '@/components/vehicles/VehicleDocuments';
-import VehicleImplements from '@/components/vehicles/VehicleImplements';
-import VehicleTripHistory from '@/components/vehicles/VehicleTripHistory';
+
+// Define a local type for the vehicle
+interface VehicleType {
+  id: string;
+  name: string;
+  plate: string;
+  status: string;
+  type: string;
+  brand?: string;
+  model?: string;
+  year?: string | number;
+  cost_per_km: string | number;
+  consumption: string | number;
+  drivers?: {
+    id: string;
+    name: string;
+    avatar_url: string | null;
+  };
+}
+
+// Import the correct type from your UI library
+import type { VariantProps } from 'class-variance-authority';
+import { statusBadgeVariants } from '@/components/ui/status-badge';
+
+type StatusVariant = VariantProps<typeof statusBadgeVariants>['variant'];
 
 const VehicleDetails = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const [vehicle, setVehicle] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [vehicle, setVehicle] = useState<VehicleType | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchVehicleDetails = useCallback(async () => {
     if (!user || !id) return;
@@ -41,13 +63,33 @@ const VehicleDetails = () => {
       if (vehicleError) throw vehicleError;
       if (!data) throw new Error("Veículo não encontrado ou acesso negado.");
 
-      setVehicle(data);
+      // Safely cast the data to our VehicleType
+      const vehicleData: VehicleType = {
+        id: data.id as string,
+        name: (data.name as string) || 'Sem nome',
+        plate: (data.plate as string) || 'Sem placa',
+        status: (data.status as string) || 'Desconhecido',
+        type: (data.type as string) || 'Desconhecido',
+        cost_per_km: (data.cost_per_km as string | number) || 0,
+        consumption: (data.consumption as string | number) || 0,
+        brand: data.brand as string | undefined,
+        model: data.model as string | undefined,
+        year: data.year as string | number | undefined,
+        drivers: data.drivers ? {
+          id: data.drivers.id as string,
+          name: data.drivers.name as string,
+          avatar_url: data.drivers.avatar_url as string | null
+        } : undefined
+      };
+      
+      setVehicle(vehicleData);
 
-    } catch (err) {
-      setError(err.message);
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Ocorreu um erro desconhecido';
+      setError(errorMessage);
       toast({
         title: "Erro ao carregar detalhes do veículo",
-        description: err.message,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -61,7 +103,7 @@ const VehicleDetails = () => {
 
   if (loading) {
     return (
-      <PageWrapper title="Carregando Detalhes...">
+      <PageWrapper title="Carregando Detalhes..." description="Aguarde enquanto carregamos os detalhes do veículo">
         <div className="flex justify-center items-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -71,7 +113,7 @@ const VehicleDetails = () => {
 
   if (error) {
     return (
-      <PageWrapper title="Erro">
+      <PageWrapper title="Erro" description="Ocorreu um erro ao carregar os detalhes do veículo">
         <div className="text-center text-destructive p-4 bg-destructive/10 rounded-md">
           <p>{error}</p>
         </div>
@@ -81,7 +123,7 @@ const VehicleDetails = () => {
 
   if (!vehicle) {
     return (
-      <PageWrapper title="Veículo não encontrado">
+      <PageWrapper title="Veículo não encontrado" description="O veículo solicitado não foi encontrado no sistema">
         <p>O veículo que você está procurando não foi encontrado.</p>
       </PageWrapper>
     );
@@ -93,18 +135,24 @@ const VehicleDetails = () => {
         <div className="md:col-span-2 space-y-6">
           <Tabs defaultValue="documents" className="w-full">
             <TabsList>
-              <TabsTrigger value="documents">Documentos</TabsTrigger>
-              <TabsTrigger value="implements">Implementos</TabsTrigger>
-              <TabsTrigger value="history">Histórico</TabsTrigger>
+              <TabsTrigger data-value="documents">Documentos</TabsTrigger>
+              <TabsTrigger data-value="implements">Implementos</TabsTrigger>
+              <TabsTrigger data-value="history">Histórico</TabsTrigger>
             </TabsList>
-            <TabsContent value="documents">
-              <VehicleDocuments vehicleId={id} />
+            <TabsContent value="documents" className="mt-4">
+              <div className="p-4 bg-muted/50 rounded-lg text-center">
+                <p className="text-muted-foreground">Módulo de Documentos em Desenvolvimento</p>
+              </div>
             </TabsContent>
-            <TabsContent value="implements">
-              <VehicleImplements vehicleId={id} />
+            <TabsContent value="implements" className="mt-4">
+              <div className="p-4 bg-muted/50 rounded-lg text-center">
+                <p className="text-muted-foreground">Módulo de Implementos em Desenvolvimento</p>
+              </div>
             </TabsContent>
-            <TabsContent value="history">
-              <VehicleTripHistory vehicleId={id} />
+            <TabsContent value="history" className="mt-4">
+              <div className="p-4 bg-muted/50 rounded-lg text-center">
+                <p className="text-muted-foreground">Módulo de Histórico em Desenvolvimento</p>
+              </div>
             </TabsContent>
           </Tabs>
         </div>
@@ -116,7 +164,9 @@ const VehicleDetails = () => {
             <CardContent className="space-y-4">
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Status</span>
-                <StatusBadge status={vehicle.status} type="vehicle" />
+                <StatusBadge variant={(vehicle.status?.toLowerCase() === 'ativo' ? 'default' : 'destructive') as StatusVariant}>
+                  {vehicle.status || 'Desconhecido'}
+                </StatusBadge>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Tipo</span>

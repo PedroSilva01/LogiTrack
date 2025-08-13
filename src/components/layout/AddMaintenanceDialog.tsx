@@ -287,8 +287,14 @@ const AddMaintenanceDialog = ({
                     mode="single"
                     selected={date}
                     onSelect={handleDateSelect}
+                    defaultMonth={date || new Date()}
                     initialFocus
                     locale={ptBR}
+                    className="rounded-md border"
+                    captionLayout="dropdown"
+                    fromYear={2020}
+                    toYear={2030}
+                    showOutsideDays
                   />
                 </PopoverContent>
               </Popover>

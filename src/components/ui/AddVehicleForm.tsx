@@ -1,15 +1,47 @@
-import { React, useState, useEffect } from 'react';
+import { useState, useEffect, type ChangeEvent } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import Input from '@/components/ui/input';
+import Input, { type InputProps } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Select from '@/components/ui/select';
+import { useAuth } from '@/contexts/authContext';
 import { useToast } from '@/components/ui/use-toast';
-import { supabase } from '@/lib/customSupabaseClient';
-import { useAuth } from '@/contexts/useAuth';
 import { VEHICLE_TYPES, DOCUMENT_TYPES } from '@/data/constants';
 import { PlusCircle, X } from 'lucide-react';
-const initialVehicleState = {
+import { supabase } from '@/lib/supabase';
+
+interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+interface Document {
+  type: string;
+  expiry_date: string;
+}
+
+interface VehicleFormData {
+  name: string;
+  plate: string;
+  type: string;
+  status: string;
+  driver_id: string | null;
+}
+
+interface Driver {
+  id: string;
+  name: string;
+  vehicle_id: string | null;
+}
+
+interface AddVehicleFormProps {
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+  onAddVehicle: (vehicle: VehicleFormData, documents: Document[]) => Promise<void>;
+}
+
+const initialVehicleState: VehicleFormData = {
   name: '',
   plate: '',
   type: '',
@@ -17,27 +49,39 @@ const initialVehicleState = {
   driver_id: null,
 };
 
-const AddVehicleForm = ({ isOpen, setIsOpen, onAddVehicle }) => {
+const AddVehicleForm: React.FC<AddVehicleFormProps> = ({ isOpen, setIsOpen, onAddVehicle }) => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [formData, setFormData] = useState(initialVehicleState);
-  const [documents, setDocuments] = useState([{ type: '', expiry_date: '' }]);
-  const [availableDrivers, setAvailableDrivers] = useState([]);
+  const [formData, setFormData] = useState<VehicleFormData>(initialVehicleState);
+  const [documents, setDocuments] = useState<Document[]>([{ type: '', expiry_date: '' }]);
+  const [availableDrivers, setAvailableDrivers] = useState<SelectOption[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const fetchAvailableDrivers = async () => {
+    const fetchAvailableDrivers = async (): Promise<void> => {
       if (!user) return;
-      const { data, error } = await supabase
-        .from('drivers')
-        .select('id, name, vehicle_id')
-        .eq('user_id', user.id);
+      try {
+        const { data, error } = await supabase
+          .from('drivers')
+          .select('id, name, vehicle_id')
+          .is('vehicle_id', null);
 
-      if (error) {
-        toast({ title: "Erro ao buscar motoristas", description: error.message, variant: "destructive" });
-        return;
+        if (error) throw error;
+
+        if (data) {
+          setAvailableDrivers(data.map(driver => ({
+            value: driver.id as string,
+            label: driver.name as string
+          })));
+        }
+      } catch (error) {
+        console.error('Error fetching drivers:', error);
+        toast({
+          title: 'Erro',
+          description: 'Não foi possível carregar a lista de motoristas disponíveis.',
+          variant: 'destructive',
+        });
       }
-      const unassignedDrivers = data.filter(d => d.vehicle_id === null);
-      setAvailableDrivers(unassignedDrivers);
     };
 
     if (isOpen) {
@@ -47,41 +91,80 @@ const AddVehicleForm = ({ isOpen, setIsOpen, onAddVehicle }) => {
     }
   }, [isOpen, user, toast]);
 
-  const handleChange = (e) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { id, value } = e.target;
     setFormData(prev => ({ ...prev, [id]: value }));
   };
 
-  const handleSelectChange = (id, value) => {
-    setFormData(prev => ({ ...prev, [id]: value }));
+  const handleSelectChange = (id: keyof VehicleFormData) => (value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [id]: id === 'driver_id' ? (value || null) : value
+    }));
   };
 
-  const handleDocumentChange = (index, field, value) => {
-    const newDocuments = [...documents];
-    newDocuments[index][field] = value;
-    setDocuments(newDocuments);
+  const handleDocumentChange = (index: number, field: keyof Document, value: string) => {
+    if (index < 0 || index >= documents.length) return;
+    
+    setDocuments(prev => {
+      const newDocuments = [...prev];
+      newDocuments[index] = {
+        ...newDocuments[index],
+        [field]: value
+      };
+      return newDocuments;
+    });
   };
 
-  const addDocumentRow = () => {
-    setDocuments([...documents, { type: '', expiry_date: '' }]);
+  const addDocument = (): void => {
+    setDocuments(prev => [...prev, { type: '', expiry_date: '' }]);
   };
 
-  const removeDocumentRow = (index) => {
-    const newDocuments = documents.filter((_, i) => i !== index);
-    setDocuments(newDocuments);
+  const removeDocument = (index: number): void => {
+    setDocuments(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    e.preventDefault();
+
+    // Validate required fields
     if (!formData.type || !formData.driver_id) {
-      toast({ title: "Campos obrigatórios", description: "Selecione o tipo do veículo e um motorista.", variant: "destructive" });
+      toast({
+        title: "Campos obrigatórios",
+        description: "Selecione o tipo do veículo e um motorista.",
+        variant: "destructive"
+      });
       return;
     }
 
-    const validDocuments = documents.filter(d => d.type && d.expiry_date);
+    // Filter out empty documents
+    const validDocuments = documents.filter(doc => doc.type && doc.expiry_date);
 
-    onAddVehicle({ vehicle: formData, documents: validDocuments });
-    setIsOpen(false);
+    try {
+      await onAddVehicle(formData, validDocuments);
+      setFormData(initialVehicleState);
+      setDocuments([{ type: '', expiry_date: '' }]);
+      setIsOpen(false);
+
+      toast({
+        title: "Sucesso",
+        description: "Veículo adicionado com sucesso!",
+        variant: "default"
+      });
+    } catch (error) {
+      console.error('Error adding vehicle:', error);
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro ao adicionar o veículo. Por favor, tente novamente.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -95,29 +178,47 @@ const AddVehicleForm = ({ isOpen, setIsOpen, onAddVehicle }) => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="name">Nome/Modelo</Label>
-              <Input id="name" value={formData.name} onChange={handleChange} required />
+              <Input
+                id="name"
+                name="name"
+                label="Nome do Veículo"
+                value={formData.name}
+                onChange={handleInputChange}
+                required
+              />
             </div>
             <div>
               <Label htmlFor="plate">Placa</Label>
-              <Input id="plate" value={formData.plate} onChange={handleChange} required />
+              <Input
+                id="plate"
+                name="plate"
+                label="Placa do Veículo"
+                value={formData.plate}
+                onChange={handleInputChange}
+                required
+              />
             </div>
             <div>
               <Label htmlFor="type">Tipo</Label>
-              <Select value={formData.type} onValueChange={(value) => handleSelectChange('type', value)} required>
-                <Select.SelectTrigger><Select.SelectValue placeholder="Selecione o tipo" /></Select.SelectTrigger>
-                <Select.SelectContent>
-                  {VEHICLE_TYPES.map(type => <Select.SelectItem key={type} value={type}>{type}</Select.SelectItem>)}
-                </Select.SelectContent>
-              </Select>
+              <Select
+                name="type"
+                value={formData.type}
+                onChange={handleSelectChange('type')}
+                options={VEHICLE_TYPES.map(type => ({ value: type, label: type }))}
+                placeholder="Selecione o tipo"
+                required
+              />
             </div>
             <div>
               <Label htmlFor="driver_id">Motorista</Label>
-              <Select value={formData.driver_id || ''} onValueChange={(value) => handleSelectChange('driver_id', value)} required>
-                <Select.SelectTrigger><Select.SelectValue placeholder="Selecione um motorista" /></Select.SelectTrigger>
-                <Select.SelectContent>
-                  {availableDrivers.map(driver => <Select.SelectItem key={driver.id} value={driver.id}>{driver.name}</Select.SelectItem>)}
-                </Select.SelectContent>
-              </Select>
+              <Select
+                name="driver_id"
+                value={formData.driver_id || ''}
+                onChange={handleSelectChange('driver_id')}
+                options={availableDrivers}
+                placeholder="Selecione um motorista"
+                required
+              />
             </div>
           </div>
 
@@ -126,24 +227,40 @@ const AddVehicleForm = ({ isOpen, setIsOpen, onAddVehicle }) => {
             <div className="space-y-2">
               {documents.map((doc, index) => (
                 <div key={index} className="flex items-center gap-2 p-2 border rounded-lg">
-                  <div className="flex-grow grid grid-cols-2 gap-2">
-                    <Select value={doc.type} onValueChange={(value) => handleDocumentChange(index, 'type', value)}>
-                      <Select.SelectTrigger><Select.SelectValue placeholder="Tipo de Documento" /></Select.SelectTrigger>
-                      <Select.SelectContent>
-                        {DOCUMENT_TYPES.map(type => <Select.SelectItem key={type} value={type}>{type}</Select.SelectItem>)}
-                      </Select.SelectContent>
-                    </Select>
-                    <Input type="date" value={doc.expiry_date} onChange={(e) => handleDocumentChange(index, 'expiry_date', e.target.value)} />
+                  <div key={index} className="flex items-center gap-2">
+                    <Select
+                      name={`document-type-${index}`}
+                      value={doc.type}
+                      onChange={(value) => handleDocumentChange(index, 'type', value)}
+                      options={DOCUMENT_TYPES.map(type => ({ value: type, label: type }))}
+                      placeholder="Tipo de documento"
+                      className="flex-1"
+                    />
+                    <Input
+                      name={`document-expiry-${index}`}
+                      type="date"
+                      value={doc.expiry_date}
+                      onChange={(e) => handleDocumentChange(index, 'expiry_date', e.target.value)}
+                      className="flex-1"
+                    />
+                    {documents.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeDocument(index)}
+                        className="text-destructive hover:text-destructive/80"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
                   </div>
-                  <Button type="button" variant="ghost" size="icon" onClick={() => removeDocumentRow(index)}>
-                    <X className="h-4 w-4" />
-                  </Button>
                 </div>
               ))}
+              <Button type="button" variant="outline" size="sm" onClick={addDocument} className="mt-2">
+                <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Documento
+              </Button>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={addDocumentRow} className="mt-2">
-              <PlusCircle className="mr-2 h-4 w-4" /> Adicionar Documento
-            </Button>
           </div>
 
           <DialogFooter>

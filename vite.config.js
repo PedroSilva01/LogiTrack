@@ -48,6 +48,15 @@ export default defineConfig(({ mode }) => {
       gzipSize: true,
       brotliSize: true,
     }),
+    // Add compression for production builds
+    isProduction && compression({
+      algorithm: 'gzip',
+      ext: '.gz',
+    }),
+    isProduction && compression({
+      algorithm: 'brotliCompress',
+      ext: '.br',
+    }),
     isProduction && ViteImageOptimizer({
       test: /\.(jpe?g|png|gif|webp|svg)$/i,
       jpg: { quality: 80 },
@@ -69,10 +78,25 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins,
-    server: {
-      port: 3000,
-      open: true,
-      hmr: { overlay: true },
+    define: {
+      'process.env': {}
+    },
+    build: {
+      sourcemap: true, // Enable sourcemaps for better debugging
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            // Split vendor and app code
+            vendor: ['react', 'react-dom', 'react-router-dom'],
+            // Split large dependencies
+            ui: ['@radix-ui/react-toast', 'class-variance-authority', 'lucide-react'],
+          },
+        },
+      },
+      // Optimize chunks
+      chunkSizeWarningLimit: 1000, // Increase chunk size warning limit
+      // Copy public assets including fonts
+      assetsInlineLimit: 0, // Always externalize assets (like fonts)
     },
     resolve: {
       alias: {

@@ -1,15 +1,25 @@
-import { useContext, useEffect, useCallback, useRef, useReducer, useTransition, Suspense, lazy, memo } from 'react';
-;
+import { useContext, useEffect, useCallback, useRef, useReducer, Suspense, lazy, memo, useMemo, useTransition } from 'react';
+import type { 
+  Vehicle, 
+  Driver, 
+  Trip, 
+  MaintenanceRecord, 
+  BiState, 
+  BiAction,
+  Goal 
+} from '@/types';
+import type { KpiData } from '@/types/kpi';
+
 import { DollarSign, Droplets, TrendingUp, Wrench, Loader2 } from 'lucide-react';
 // Carregamento dinâmico de componentes pesados com pré-carregamento
 const preloadComponents = () => {
   const components = [
     import('@/components/layout/PageWrapper'),
-    import('@/components/bi/KpiCard'),
-    import('@/components/bi/CostDeviationAlert'),
-    import('@/components/bi/DriverBenchmark'),
-    import('@/components/bi/GoalsTracker'),
-    import('@/components/bi/ScenarioSimulator')
+    import('@/components/layout/KpiCard'),
+    import('@/components/layout/CostDeviationAlert'),
+    import('@/components/layout/DriverBenchmark'),
+    import('@/components/layout/GoalsTracker'),
+    import('@/components/layout/ScenarioSimulator')
   ];
 
   // Inicia o carregamento dos componentes em paralelo
@@ -22,11 +32,11 @@ if (typeof window !== 'undefined') {
 }
 
 const PageWrapper = lazy(() => import('@/components/layout/PageWrapper'));
-const KpiCard = lazy(() => import('@/components/bi/KpiCard'));
-const CostDeviationAlert = lazy(() => import('@/components/bi/CostDeviationAlert'));
-const DriverBenchmark = lazy(() => import('@/components/bi/DriverBenchmark'));
-const GoalsTracker = lazy(() => import('@/components/bi/GoalsTracker'));
-const ScenarioSimulator = lazy(() => import('@/components/bi/ScenarioSimulator'));
+const KpiCard = lazy(() => import('@/components/layout/KpiCard'));
+const CostDeviationAlert = lazy(() => import('@/components/layout/CostDeviationAlert'));
+const DriverBenchmark = lazy(() => import('@/components/layout/DriverBenchmark'));
+const GoalsTracker = lazy(() => import('@/components/layout/GoalsTracker'));
+const ScenarioSimulator = lazy(() => import('@/components/layout/ScenarioSimulator'));
 
 import { DataContext } from '@/contexts/DataContext';
 import { initialBiData } from '@/data/bi';
@@ -40,8 +50,26 @@ const LoadingState = () => (
 // Memoriza o componente de carregamento
 const MemoizedLoadingState = memo(LoadingState);
 
+// Types are now imported from @/types
+
+// Define the shape of our calculation cache
+interface CalculationCache {
+  dataHash?: string;
+  [key: string]: unknown;
+}
+
+// Define the shape of our data context
+interface DataContextType {
+  vehicles: Vehicle[];
+  drivers: Driver[];
+  trips: Trip[];
+  maintenanceRecords: MaintenanceRecord[];
+  calculationCache: CalculationCache;
+  dataHash?: string;
+}
+
 // Reducer para gerenciar o estado de forma mais eficiente
-const biReducer = (state, action) => {
+const biReducer = (state: BiState, action: BiAction): BiState => {
   switch (action.type) {
     case 'SET_DATA':
       return { ...state, ...action.payload };
@@ -55,30 +83,88 @@ const biReducer = (state, action) => {
 };
 
 // Constantes otimizadas
-const BATCH_SIZE = 30; // Reduzido para melhorar a responsividade
-const DEBOUNCE_DELAY = 500; // Aumentado para reduzir cálculos durante navegação
+const BATCH_SIZE: number = 30; // Reduzido para melhorar a responsividade
+const DEBOUNCE_DELAY: number = 500; // Aumentado para reduzir cálculos durante navegação
 
-const BusinessIntelligence = () => {
-  BusinessIntelligence.displayName = 'BusinessIntelligence';
+// Utility function to format currency values
+const formatCurrency = (value: number): string => {
+  return new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  }).format(value);
+};
 
-  // Refs otimizados
+// Transform initial data to match the Goal type
+const transformGoals = (goals: Array<{name: string; target: number; current: number; unit: string}>): Goal[] => {
+  return goals.map((goal, index) => ({
+    ...goal,
+    id: `goal-${index + 1}`,
+    title: goal.name,
+    progress: Math.min(100, Math.round((goal.current / goal.target) * 100)),
+    name: goal.name // Keep the name for backward compatibility if needed
+  }));
+};
+
+// Helper function to safely access calculation cache
+const getCachedValue = <T,>(cache: CalculationCache, key: string, defaultValue: T): T => {
+  return (key in cache ? cache[key] : defaultValue) as T;
+};
+
+// Initial state for useReducer
+const initialState: BiState = {
+  biData: {
+    ...initialBiData,
+    goals: transformGoals(initialBiData.goals || [])
+  },
+  loading: true,
+  error: null,
+  isClient: typeof window !== 'undefined',
+  hasError: false,
+};
+
+const BusinessIntelligence: React.FC = () => {
+  // Initialize state with useReducer
+  const [state, dispatch] = useReducer(biReducer, initialState);
+  const [, startTransition] = useTransition();
+  
+  // Initialize data context with proper type assertion
+  const dataContext = useContext(DataContext) as unknown as DataContextType;
+  
+  // Extract data from context with proper types
+  const vehicles = useMemo(() => dataContext?.vehicles || [], [dataContext?.vehicles]);
+  const maintenanceRecords = useMemo(
+    () => dataContext?.maintenanceRecords || [], 
+    [dataContext?.maintenanceRecords]
+  );
+  const calculationCache = useMemo<CalculationCache>(
+    () => dataContext?.calculationCache || {},
+    [dataContext?.calculationCache]
+  );
+  
+  // Get data hash from cache or generate a new one
+  const dataHash = useMemo(() => {
+    return getCachedValue<string>(calculationCache, 'dataHash', '');
+  }, [calculationCache]);
+  
+  // Use the dataHash in the calculation cache
+  useEffect(() => {
+    if (dataHash) {
+      // Update the calculation cache with the new data hash
+      calculationCache.dataHash = dataHash;
+      
+      // Update the data context if needed
+      if (dataContext) {
+        dataContext.dataHash = dataHash;
+      }
+    }
+  }, [dataHash, calculationCache, dataContext]);
+  
+
+  // Refs with proper types
   const isMounted = useRef(true);
-  const calculationTimeout = useRef();
+  const calculationTimeout = useRef<NodeJS.Timeout | null>(null);
   const calculationInProgress = useRef(false);
   const lastCalculationId = useRef(0);
-  const calculationCache = useRef(null);
-
-  // State and context
-  const { vehicles = [], drivers = [], trips = [], maintenanceRecords = [], loading } = useContext(DataContext);
-  const [isPending, startTransition] = useTransition();
-
-  // Estado inicial otimizado
-  const [state, dispatch] = useReducer(biReducer, {
-    hasError: false,
-    isClient: typeof window !== 'undefined',
-    biData: initialBiData,
-    loading: true
-  });
 
   // Função otimizada para processamento em lotes
   const processInBatches = useCallback(async (items, batchSize, processItem) => {
@@ -402,7 +488,7 @@ const BusinessIntelligence = () => {
   );
 
   // Estados de carregamento
-  if (!state.isClient || loading || state.loading || isPending) {
+  if (!state.isClient || state.loading) {
     return (
       <Suspense fallback={<MemoizedLoadingState />}>
         <PageWrapper title="BI & Analytics" description="Análise de dados para decisões estratégicas.">
@@ -429,15 +515,17 @@ const BusinessIntelligence = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <KpiCard
               title="Faturamento"
-              value={`R$ ${state.biData.kpis.revenue.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              value={formatCurrency(state.biData.kpis.revenue)}
               icon={DollarSign}
+              variant="positive"
               trend={state.biData.kpis.revenue >= 0 ? 'up' : 'down'}
               change={`${Math.abs(state.biData.kpis.revenue)}%`}
             />
             <KpiCard
               title="Custo por KM"
-              value={`R$ ${state.biData.kpis.costPerKm.toFixed(2)}`}
+              value={formatCurrency(state.biData.kpis.costPerKm)}
               icon={Droplets}
+              variant={state.biData.kpis.costPerKm <= 3.5 ? 'positive' : 'negative'}
               trend={state.biData.kpis.costPerKm <= 3.5 ? 'down' : 'up'}
               change={`${Math.abs((state.biData.kpis.costPerKm - 3.5) / 3.5 * 100).toFixed(1)}%`}
             />
@@ -445,6 +533,7 @@ const BusinessIntelligence = () => {
               title="Consumo Médio"
               value={`${state.biData.kpis.avgConsumption.toFixed(1)} km/L`}
               icon={TrendingUp}
+              variant={state.biData.kpis.avgConsumption >= 8 ? 'positive' : 'warning'}
               trend={state.biData.kpis.avgConsumption >= 8 ? 'up' : 'down'}
               change={`${Math.abs(((state.biData.kpis.avgConsumption - 8) / 8) * 100).toFixed(1)}%`}
             />
@@ -452,13 +541,15 @@ const BusinessIntelligence = () => {
               title="Produtividade"
               value={`${state.biData.kpis.productivity.toFixed(1)}%`}
               icon={Wrench}
+              variant={state.biData.kpis.productivity >= 70 ? 'positive' : 'warning'}
               trend={state.biData.kpis.productivity >= 70 ? 'up' : 'down'}
               change={`${Math.abs((state.biData.kpis.productivity - 70) / 70 * 100).toFixed(1)}%`}
             />
             <KpiCard
               title="Custo de Manutenção"
-              value={`R$ ${state.biData.kpis.maintenanceCost.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+              value={formatCurrency(state.biData.kpis.avgMaintenanceCostPerVehicle)}
               icon={Wrench}
+              variant={state.biData.kpis.avgMaintenanceCostPerVehicle <= 1500 ? 'positive' : 'negative'}
               trend={state.biData.kpis.avgMaintenanceCostPerVehicle <= 1500 ? 'down' : 'up'}
               change={`${Math.abs(((state.biData.kpis.avgMaintenanceCostPerVehicle - 1500) / 1500) * 100).toFixed(1)}%`}
             />

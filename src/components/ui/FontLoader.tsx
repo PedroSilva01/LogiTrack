@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
+
 /**
  * Componente para carregar fontes de forma otimizada
- * - Pré-carrega fontes críticas
+ * - Carrega fontes do Google Fonts com display=swap
  * - Usa font-display: swap para melhorar FOUT
- * - Carrega fontes não críticas em segundo plano
+ * - Fornece fallbacks adequados
  */
 export const FontLoader = () => {
   useEffect(() => {
@@ -30,48 +31,70 @@ export const FontLoader = () => {
     };
   }, []);
 
+  // Define handleLoad in the component scope
+  const handleLoad = () => {
+    document.documentElement.classList.remove('font-loading');
+    document.documentElement.classList.add('fonts-loaded');
+  };
+
   return (
     <Helmet>
-      {/* Preconnect to Google Fonts */}
-      <link rel="preconnect" href="https://fonts.googleapis.com" crossOrigin="anonymous" />
+      {/* Preconnect to Google Fonts early */}
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-
-      {/* Load Roboto from Google Fonts with display=swap */}
+      
+      {/* Preload critical font weights */}
       <link
-        href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap"
-        rel="stylesheet"
-        crossOrigin="anonymous"
+        rel="preload"
+        as="style"
+        href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&display=swap"
       />
+      
+      {/* Load fonts with font-display: swap */}
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&display=swap"
+        media="print"
+        onLoad={(e) => {
+          const target = e.target as HTMLLinkElement;
+          target.media = 'all';
+          handleLoad();
+        }}
+      />
+      
+      {/* Fallback for browsers without JavaScript */}
+      <noscript>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,700&display=swap"
+          rel="stylesheet"
+        />
+      </noscript>
 
-      {/* Inline critical font-face rules */}
+      {/* Critical font CSS for better performance */}
       <style type="text/css">
         {`
-          /* Define font-display: swap for better loading */
-          @font-face {
-            font-family: 'Roboto';
-            font-style: normal;
-            font-weight: 400;
-            font-display: swap;
-            src: local('Roboto'), local('Roboto-Regular');
-            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF;
+          /* System font stack as fallback */
+          :root {
+            --font-sans: 'Roboto', system-ui, -apple-system, sans-serif;
+            --font-display: 'Roboto Flex', system-ui, -apple-system, sans-serif;
           }
           
-          /* Estilo para quando as fontes ainda não carregaram */
+          body {
+            font-family: var(--font-sans);
+          }
+          
+          /* Font loading states */
           .font-loading {
             visibility: hidden;
           }
           
-          /* Estilo para quando as fontes carregarem */
           .fonts-loaded {
-            font-display: swap;
+            visibility: visible;
+            transition: opacity 0.3s ease;
           }
           
-          /* Aplica a fonte principal */
-          body {
-            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', 
-                         'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 
-                         'Helvetica Neue', sans-serif;
-            text-rendering: optimizeLegibility;
+          /* Optimize font rendering */
+          * {
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
           }

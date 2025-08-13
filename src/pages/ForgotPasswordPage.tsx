@@ -1,14 +1,21 @@
 import { useState } from 'react';
+import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
+
+type ResetPasswordResult = {
+  error?: Error;
+};
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { resetPassword } = useAuth();
+  const { resetPassword } = useAuth() as {
+    resetPassword: (email: string) => Promise<ResetPasswordResult>;
+  };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!email) {
       setMessage('Por favor, insira seu e-mail');
@@ -17,11 +24,12 @@ function ForgotPasswordPage() {
 
     try {
       setIsLoading(true);
-      const { error } = await resetPassword(email);
-      if (error) throw error;
+      const result = await resetPassword(email);
+      if (result?.error) throw result.error;
       setMessage('Verifique seu e-mail para redefinir sua senha');
-    } catch (error) {
-      setMessage(error.message || 'Ocorreu um erro ao processar sua solicitação');
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Ocorreu um erro ao processar sua solicitação';
+      setMessage(errorMessage);
     } finally {
       setIsLoading(false);
     }
